@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Backroom-Quests</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="canvas-mount"></div>
+  <div id="crosshair"></div>
+  <div id="liminal-vignette"></div>
+  <div id="film-grain"></div>
+  <div id="danger-vignette"></div>
+
+  <!-- 상단 HUD -->
+  <div id="top-hud">
+    <div class="hud-left">
+      <button id="hud-esc-btn" type="button" title="TAB 또는 ESC로 메뉴 열기 (전체화면 중에는 TAB 사용)">
+        <span class="key-badge">TAB</span>
+        <span>메뉴</span>
+      </button>
+      <div class="hud-pill" id="hud-day-phase">DAY 1 · 새벽 ~ 아침 (08:30)</div>
+      <div class="hud-pill hud-area" id="hud-area">호텔 4F · 404호</div>
+      <button id="hud-sprint-btn" type="button" title="Shift 키로 달리기 ON/OFF 토글">
+        <span class="key-badge">Shift</span>
+        <span id="hud-sprint-label">달리기: OFF</span>
+      </button>
+    </div>
+    <div class="hud-right">
+      <div class="stat-bars">
+        <div class="stat-row">
+          <span class="stat-label">HP</span>
+          <div class="bar-track"><div class="bar-fill hp" id="hud-hp-bar"></div></div>
+          <span class="stat-num" id="hud-hp-num">100</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">SAN</span>
+          <div class="bar-track"><div class="bar-fill san" id="hud-san-bar"></div></div>
+          <span class="stat-num" id="hud-san-num">100</span>
+        </div>
+      </div>
+      <button id="hud-almond-btn" type="button" title="Q 키로 아몬드 워터 즉시 마시기">
+        <span class="key-badge">Q</span>
+        <span>아몬드 워터</span>
+        <span class="almond-count" id="hud-almond-count">0</span>
+      </button>
+      <button id="hud-journal-btn" type="button">
+        <span class="key-badge">I</span>
+        <span>수첩 / 가방</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast-box"></div>
+
+  <!-- 시작 오버레이 -->
+  <div id="overlay">
+    <div class="panel">
+      <h2>BACKROOM-QUESTS</h2>
+      <p class="subtitle">리미널 호텔 · 지하 백룸 탐사 의뢰 게임</p>
+      <p>
+        유나와 함께 머무르게 된 기묘한 호텔.<br>
+        투숙객과 직원의 의뢰를 받아 지하 백룸에서 물품을 회수하고,<br>
+        그 물품을 누구에게 건넬지 스스로 결정하세요.<br><br>
+        <strong>이동</strong>: WASD / 방향키 (달리기 토글 Shift) · <strong>시야각 이동</strong>: H / J / K / L 또는 마우스 드래그<br>
+        <strong>상호작용</strong>: F · <strong>아몬드 워터</strong>: Q · <strong>수첩/가방</strong>: I · <strong>메뉴</strong>: TAB / ESC (전체화면 O)
+      </p>
+      <div class="overlay-actions">
+        <button id="btn-start-game" class="primary-btn" type="button">탐사 시작 (클릭 / 터치)</button>
+        <button id="btn-load-game" class="secondary-btn hidden" type="button">저장 데이터 이어하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 우측 하단 상호작용 & 대화 진행 버튼 -->
+  <button id="interact-prompt" type="button">[F] 상호작용</button>
+  <button id="dialogue-hint" type="button">[F / Space / 터치] 다음</button>
+
+  <!-- 모바일 가상 조이스틱 -->
+  <div id="virtual-joystick">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- 대화 / 나레이션 / 선택지 HUD -->
+  <div id="dialogue-hud">
+    <div id="narration-box"></div>
+    <div id="choices-box"></div>
+  </div>
+
+  <!-- 엘리베이터 층 선택 모달 -->
+  <div id="elevator-modal" class="modal-backdrop">
+    <div class="modal-window small">
+      <div class="modal-header">
+        <h3 id="elevator-modal-title">HOTEL ELEVATOR — 층 선택</h3>
+        <button class="close-btn" id="btn-close-elevator" type="button">닫기 [TAB / ESC]</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc" id="elevator-phase-note"></p>
+        <div class="elevator-section-label">지상 · 객실 구역</div>
+        <div class="elevator-grid" id="elevator-hotel-list"></div>
+        <div class="elevator-section-label" id="elevator-backroom-label">지하 백룸 (탐사 진입)</div>
+        <div class="elevator-grid" id="elevator-backroom-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 수첩 / 가방 / 관계 FSM 모달 (I 키) -->
+  <div id="journal-modal" class="modal-backdrop">
+    <div class="modal-window large">
+      <div class="modal-header">
+        <h3>탐사 수첩 · 소지품 · 인물 관계</h3>
+        <button class="close-btn" id="btn-close-journal" type="button">닫기 [I / TAB]</button>
+      </div>
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="quests" type="button">진행 중 의뢰</button>
+        <button class="tab-btn" data-tab="inventory" type="button">소지품 가방</button>
+        <button class="tab-btn" data-tab="fsm" type="button">인물 관계 / FSM</button>
+      </div>
+      <div class="modal-body scroll-area" id="journal-content"></div>
+    </div>
+  </div>
+
+  <!-- ESC 메뉴 / 설정 모달 -->
+  <div id="esc-modal" class="modal-backdrop">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h3>메뉴 및 환경 설정</h3>
+        <span class="version-badge">v0.10</span>
+      </div>
+      <div class="modal-body scroll-area">
+        <div class="status-grid">
+          <div class="status-card">
+            <div class="status-label">현재 위치</div>
+            <div class="status-value" id="esc-pos">-</div>
+          </div>
+          <div class="status-card">
+            <div class="status-label">일차 / 시간대</div>
+            <div class="status-value" id="esc-day">-</div>
+          </div>
+          <div class="status-card">
+            <div class="status-label">해금된 지하 계층</div>
+            <div class="status-value" id="esc-floors">B1</div>
+          </div>
+          <div class="status-card">
+            <div class="status-label">유나(404호) 상태</div>
+            <div class="status-value" id="esc-heroine">-</div>
+          </div>
+        </div>
+
+        <div class="action-grid">
+          <button class="esc-action-btn" id="btn-esc-journal" type="button">수첩 / 관계 열기 [I]</button>
+          <button class="esc-action-btn" id="btn-toggle-audio" type="button">사운드: ON [P]</button>
+          <button class="esc-action-btn" id="btn-toggle-plock" type="button">포인터 잠금: OFF [M]</button>
+          <button class="esc-action-btn" id="btn-toggle-joy" type="button">가상 조이스틱: OFF</button>
+          <button class="esc-action-btn" id="btn-toggle-fs" type="button">전체화면 전환 [O]</button>
+          <button class="esc-action-btn" id="btn-save-game" type="button">현재 상태 저장</button>
+          <button class="esc-action-btn danger" id="btn-reset-game" type="button">처음부터 다시 시작</button>
+        </div>
+
+        <div class="guide-box">
+          <div><strong>[조작]</strong> 이동: <strong>WASD</strong>(Shift 달리기 토글) · 시야각: <strong>H/J/K/L</strong> 또는 마우스 드래그 · 상호작용: <strong>F</strong> · 아몬드 워터: <strong>Q</strong> · 메뉴: <strong>TAB</strong>(전체화면 유지) / ESC · 모달 조작: <strong>WASD/HJKL/방향키 + F/Enter</strong></div>
+          <div style="margin-top:6px;"><strong>[의뢰 &amp; 시간 규칙]</strong> 아침·저녁에 <strong>1명의 의뢰만</strong> 보유 가능(다른 의뢰 수락 시 덮어쓰기). 지하에 다녀오기 전까지는 대화나 의뢰 교체를 몇 번 해도 시간이 지나지 않습니다.</div>
+          <div style="margin-top:6px;"><strong>[물품 분기]</strong> 회수한 물품은 의뢰자에게 주지 않고 다른 투숙객이나 404호 유나에게 넘길 수 있습니다. 누적 선택은 30일차 이후 본격적인 변화로 이어집니다.</div>
+        </div>
+
+        <div class="dev-tools-box">
+          <div class="dev-tools-title">기획자용 FSM / 탐사 점검 도구</div>
+          <div class="dev-tools-row">
+            <button class="dev-btn" id="btn-dev-skip-5" type="button">+5일 경과 시뮬레이션</button>
+            <button class="dev-btn" id="btn-dev-unlock-all" type="button">B1 보안문/배전반 3개 즉시 가동</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="primary-btn" id="btn-close-esc" type="button">게임으로 돌아가기 [TAB / ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 화면 전환 페이드 -->
+  <div id="screen-fade"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

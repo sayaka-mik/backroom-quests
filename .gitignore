@@ -1,0 +1,14 @@
+# 작업 문서 · 레퍼런스 · 검증용 임시 파일 (로컬 보존, GitHub 공개 레포 제외)
+docs/
+tasks/
+refs/
+v0.3_archive/
+.tmp_verify/
+AGENTS.md
+AGENTS_say.md
+
+# 시스템/에디터 임시 파일
+.DS_Store
+Thumbs.db
+*.log
+*.swp
