@@ -1,0 +1,3632 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Backroom-Quests — Text Sandbox (v0.13)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #05070c;
+      color: #f1f5f9;
+      font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', 'JetBrains Mono', sans-serif;
+      font-size: 15px;
+      line-height: 1.58;
+      touch-action: manipulation;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* PC·모바일 공통 세로형 1컬럼 프레임 (모바일 100dvh, PC 중앙 세로 500px 고정) */
+    #app-shell {
+      width: 100%;
+      max-width: 500px;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: #0a0e16;
+      border-left: 1px solid rgba(56, 189, 248, 0.25);
+      border-right: 1px solid rgba(56, 189, 248, 0.25);
+      overflow: hidden;
+      position: relative;
+    }
+
+    @media (min-width: 540px) {
+      #app-shell {
+        height: 96dvh;
+        max-height: 940px;
+        border: 1.5px solid rgba(56, 189, 248, 0.42);
+        border-radius: 10px;
+        box-shadow: 0 22px 64px rgba(0, 0, 0, 0.85), 0 0 24px rgba(56, 189, 248, 0.08);
+      }
+    }
+
+    /* 상단 상태바 — 디버그·테스트용 고대비 컬러 코딩 */
+    #top-bar {
+      flex: 0 0 auto;
+      background: #101724;
+      border-bottom: 2px solid #24354d;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: #2b210b;
+      border: 1.5px solid #f59e0b;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fde68a;
+      white-space: nowrap;
+    }
+
+    .pill.loc {
+      background: #0d2538;
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
+
+    .pill.hp {
+      background: #36121f;
+      border-color: #fb7185;
+      color: #fecdd3;
+    }
+
+    .pill.san {
+      background: #102447;
+      border-color: #60a5fa;
+      color: #dbeafe;
+    }
+
+    .nav-btn {
+      background: #142a40;
+      border: 1.5px solid #38bdf8;
+      color: #e0f2fe;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover { filter: brightness(1.18); }
+    .nav-btn.almond  { background: #2c210b; border-color: #fbbf24; color: #fef08a; }
+    .nav-btn.monitor { background: #2b1447; border-color: #c084fc; color: #f3e8ff; }
+    .nav-btn.save    { background: #0d2e23; border-color: #34d399; color: #d1fae5; }
+    .nav-btn.danger  { background: #3b1320; border-color: #fb7185; color: #ffe4e6; }
+
+    /* 중앙 스크롤 로그창 — 최신 턴이 맨 위에 출력됨 */
+    #log-panel {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #090d14;
+    }
+
+    .log-turn {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 8px;
+      border-radius: 8px;
+      transition: opacity 0.2s ease;
+    }
+
+    .log-turn.latest {
+      background: rgba(56, 189, 248, 0.06);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .log-turn.past {
+      opacity: 0.72;
+      padding: 4px 2px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.22);
+      border-radius: 0;
+    }
+
+    .turn-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+    }
+
+    .turn-badge {
+      background: #0284c7;
+      color: #ffffff;
+      padding: 1px 7px;
+      border-radius: 99px;
+      font-size: 10.5px;
+    }
+
+    .log-turn.past .turn-badge {
+      background: #334155;
+      color: #cbd5e1;
+    }
+
+    .log-entry {
+      padding: 11px 13px;
+      border-radius: 6px;
+      font-size: 14.5px;
+      line-height: 1.64;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    /* 장소 카드: 시안 블루 */
+    .log-location {
+      background: #0d2233;
+      border: 1.5px solid #38bdf8;
+      border-left: 5px solid #38bdf8;
+      color: #e0f2fe;
+    }
+
+    .log-location-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #7dd3fc;
+      margin-bottom: 4px;
+    }
+
+    .log-location-meta {
+      margin-top: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    /* 나레이션: 웜 앰버 */
+    .log-narration {
+      background: #241b0c;
+      border: 1.5px solid #f59e0b;
+      border-left: 5px solid #fbbf24;
+      color: #fef3c7;
+    }
+
+    /* NPC 대사: 에메랄드 민트 + 순백 텍스트 */
+    .log-dialogue {
+      background: #0c241e;
+      border: 1.5px solid #34d399;
+      border-left: 5px solid #10b981;
+      color: #ffffff;
+      font-size: 15px;
+    }
+
+    .log-speaker {
+      font-size: 13px;
+      font-weight: 800;
+      color: #6ee7b7;
+      margin-bottom: 4px;
+    }
+
+    /* 시스템/FSM 알림: 바이올렛 */
+    .log-system {
+      background: #1f1233;
+      border: 1.5px solid #c084fc;
+      border-left: 5px solid #a855f7;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f3e8ff;
+    }
+
+    /* 위험/경고/사망: 크림슨 레드 */
+    .log-danger {
+      background: #33101a;
+      border: 1.5px solid #fb7185;
+      border-left: 5px solid #f43f5e;
+      font-weight: 700;
+      color: #ffe4e6;
+    }
+
+    /* 하단 행동 패널 — 넉넉한 풀폭 모바일 터치 버튼 */
+    #action-panel {
+      flex: 0 0 auto;
+      max-height: 46%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #111827;
+      border-top: 2px solid #2b3f5c;
+      padding: 10px 12px max(14px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .action-section-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fde047;
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+
+    .btn-grid, .btn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .act-btn {
+      width: 100%;
+      min-height: 46px;
+      text-align: left;
+      background: #1c2536;
+      border: 1.5px solid #64748b;
+      color: #f8fafc;
+      padding: 11px 14px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1.4;
+    }
+
+    .act-btn:hover:not(:disabled) {
+      filter: brightness(1.16);
+    }
+
+    .act-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .act-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .act-btn.primary { background: #103552; border-color: #38bdf8; color: #ffffff; }
+    .act-btn.move    { background: #2b200d; border-color: #f59e0b; color: #fef3c7; }
+    .act-btn.warn    { background: #3b1220; border-color: #fb7185; color: #ffe4e6; }
+    .act-btn.good    { background: #0d3024; border-color: #34d399; color: #d1fae5; }
+
+    /* 모달 공통 */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(3, 6, 12, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      z-index: 30;
+    }
+
+    .modal-backdrop.visible { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 100%;
+      max-height: 94%;
+      background: #0d1522;
+      border: 1.5px solid #38bdf8;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.9);
+    }
+
+    .modal-head {
+      flex: 0 0 auto;
+      padding: 10px 12px;
+      background: #142236;
+      border-bottom: 1.5px solid #284060;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-head h3 {
+      font-size: 15px;
+      font-weight: 800;
+      color: #7dd3fc;
+    }
+
+    .modal-tabs {
+      flex: 0 0 auto;
+      display: flex;
+      background: #0f1a2b;
+      border-bottom: 1px solid #243854;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: #94a3b8;
+      padding: 10px 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: #38bdf8;
+      border-bottom-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .modal-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 카드 & FSM 모니터 테이블 */
+    .card {
+      background: #142033;
+      border: 1.5px solid #334e70;
+      border-left: 4px solid #38bdf8;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .card.corrupt { border-left-color: #fb7185; border-color: #6b2437; }
+    .card.gold    { border-left-color: #fbbf24; border-color: #6b4e16; background: #1e1a10; }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .tag {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+      white-space: nowrap;
+    }
+
+    .tag.danger { background: rgba(244, 63, 94, 0.25); border-color: #fb7185; color: #fecdd3; }
+    .tag.warn   { background: rgba(245, 158, 11, 0.24); border-color: #fbbf24; color: #fef08a; }
+    .tag.immune { background: rgba(16, 185, 129, 0.24); border-color: #34d399; color: #d1fae5; }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 5px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid #2b4263;
+      border-radius: 6px;
+    }
+
+    table.fsm-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 540px;
+    }
+
+    table.fsm-table th, table.fsm-table td {
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 6px 6px;
+      text-align: center;
+    }
+
+    table.fsm-table th {
+      background: #172842;
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    table.fsm-table td.left { text-align: left; }
+    .val-bad  { color: #fb7185; font-weight: 800; }
+    .val-good { color: #34d399; font-weight: 800; }
+
+    /* 강제 커튼콜 엔딩 모달 */
+    .ending-box {
+      border-color: #fb7185;
+      background: linear-gradient(180deg, #241021 0%, #0e1320 100%);
+    }
+
+    .ending-banner {
+      background: #9f1239;
+      color: #ffe4e6;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-align: center;
+      padding: 9px;
+    }
+
+    .ending-title {
+      font-size: 21px;
+      font-weight: 800;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .ending-summary {
+      background: rgba(8, 10, 16, 0.78);
+      border-left: 4px solid #fb7185;
+      padding: 13px;
+      font-size: 14px;
+      line-height: 1.72;
+      color: #f8fafc;
+    }
+
+    /* 로컬 파일 선택 폴백(file:// CORS 대비) */
+    #loader-screen {
+      position: absolute;
+      inset: 0;
+      background: #080c14;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      gap: 12px;
+      z-index: 50;
+    }
+
+    #loader-screen.hidden { display: none; }
+
+    .loader-card {
+      max-width: 440px;
+      width: 100%;
+      background: #121c2e;
+      border: 1.5px solid #38bdf8;
+      padding: 20px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dev-row {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .dev-btn {
+      width: 100%;
+      min-height: 42px;
+      background: #331954;
+      border: 1.5px solid #c084fc;
+      color: #f3e8ff;
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .dev-btn:hover { filter: brightness(1.15); }
+
+    @media (max-width: 420px) {
+      #top-bar { padding: 7px 8px; gap: 6px; }
+      .pill { font-size: 11.5px; padding: 3px 7px; }
+      .nav-btn { font-size: 12px; padding: 5px 8px; }
+      .log-entry { font-size: 14px; padding: 10px 11px; }
+      .act-btn { font-size: 13.5px; min-height: 46px; padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- 데이터 로더 / file:// CORS 폴백 화면 -->
+    <div id="loader-screen">
+      <div class="loader-card">
+        <h2 style="color:#ffd996; font-size:18px;">BACKROOM-QUESTS · TEXT SANDBOX</h2>
+        <p id="loader-msg" style="font-size:13px; color:#c8d7e8;">game_data.json 데이터를 불러오는 중입니다...</p>
+        <div id="loader-file-fallback" style="display:none; flex-direction:column; gap:8px;">
+          <p style="font-size:12px; color:#ffcf99; line-height:1.6;">
+            로컬 파일(<code>file://</code>)로 직접 여신 경우 브라우저 보안(CORS)으로 자동 로드가 차단될 수 있습니다.<br>
+            아래 버튼으로 같은 폴더의 <strong>game_data.json</strong>을 직접 선택해 주세요.
+          </p>
+          <input id="json-file-input" type="file" accept=".json,application/json" style="display:none;">
+          <button id="btn-pick-json" class="act-btn primary" type="button" style="text-align:center;">
+            로컬 game_data.json 파일 직접 선택
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 상단 상태바 -->
+    <header id="top-bar">
+      <div class="top-row">
+        <div class="status-group">
+          <span class="pill" id="hud-day">DAY 1 · 새벽 ~ 아침</span>
+          <span class="pill loc" id="hud-loc">호텔 4F · 404호</span>
+        </div>
+        <div class="status-group">
+          <span class="pill hp" id="hud-hp">HP 100</span>
+          <span class="pill san" id="hud-san">SAN 100</span>
+        </div>
+      </div>
+      <div class="top-row">
+        <div class="status-group">
+          <button id="btn-almond" class="nav-btn almond" type="button">아몬드 워터 (0)</button>
+          <button id="btn-journal" class="nav-btn" type="button">수첩 / 가방</button>
+          <button id="btn-monitor" class="nav-btn monitor" type="button">FSM 모니터</button>
+        </div>
+        <div class="status-group">
+          <button id="btn-save" class="nav-btn save" type="button">저장</button>
+          <button id="btn-reset" class="nav-btn danger" type="button">초기화</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 중앙 스크롤 로그창 -->
+    <main id="log-panel" aria-live="polite"></main>
+
+    <!-- 하단 행동 패널 -->
+    <section id="action-panel"></section>
+
+    <!-- 수첩 / 가방 모달 -->
+    <div id="journal-modal" class="modal-backdrop">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h3>탐사 수첩 · 소지품 가방</h3>
+          <button class="nav-btn" id="btn-close-journal" type="button">닫기</button>
+        </div>
+        <div class="modal-tabs">
+          <button class="tab-btn active" data-jtab="quests" type="button">진행 중 의뢰</button>
+          <button class="tab-btn" data-jtab="inventory" type="button">소지품 가방</button>
+          <button class="tab-btn" data-jtab="history" type="button">사건 기록</button>
+        </div>
+        <div class="modal-body" id="journal-body"></div>
+      </div>
+    </div>
+
+    <!-- 검증용 FSM 모니터 모달 -->
+    <div id="monitor-modal" class="modal-backdrop">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h3>FSM 모니터 (v0.11 로직 검증판)</h3>
+          <button class="nav-btn" id="btn-close-monitor" type="button">닫기</button>
+        </div>
+        <div class="modal-tabs">
+          <button class="tab-btn active" data-mtab="overview" type="button">인물·상태 표</button>
+          <button class="tab-btn" data-mtab="affinity" type="button">호감도 행렬</button>
+          <button class="tab-btn" data-mtab="tools" type="button">로그 · 점검 도구</button>
+        </div>
+        <div class="modal-body" id="monitor-body"></div>
+      </div>
+    </div>
+
+    <!-- 강제 커튼콜 엔딩 모달 (N90 미아 / N98 레이) -->
+    <div id="ending-modal" class="modal-backdrop">
+      <div class="modal-box ending-box">
+        <div class="ending-banner">FORCED CURTAIN CALL · 강제 커튼콜</div>
+        <div class="modal-body">
+          <div id="ending-subtitle" style="text-align:center; font-size:12px; color:#ffd996;"></div>
+          <div id="ending-title" class="ending-title"></div>
+          <div id="ending-summary" class="ending-summary"></div>
+          <div id="ending-stats" class="badge-row" style="justify-content:center;"></div>
+          <div class="dev-row" style="margin-top:8px;">
+            <button id="btn-ending-continue" class="act-btn move" type="button" style="text-align:center;">호텔에 남아 이어보기 (관찰 모드)</button>
+            <button id="btn-ending-reset" class="act-btn primary" type="button" style="text-align:center;">처음부터 새 탐사 시작</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // === 1. 전역 상수 & 폴백 메시지 ===
+    // =========================================================================
+    const SAVE_KEY = 'backroom_text_sandbox_v1';
+
+    // game_data.json 로드 전/누락 시에만 사용하는 최소 폴백 문구 모음
+    const FALLBACK_MESSAGES = {
+      cannotDeliver: '전달할 수 없는 대상입니다.',
+      noActiveQuest: '진행 중인 의뢰가 없습니다. 1F 프론트나 3F·4F·5F·7F 투숙객과 대화해 의뢰를 받아보세요.',
+      emptyBag: '가방이 비어 있습니다. 지하 백룸에서 물품이나 열쇠를 회수하세요.',
+      savedToast: '현재 진행 상황을 브라우저(localStorage)에 저장했습니다.',
+      resetToast: '세이브를 초기화하고 DAY 1부터 새로 시작했습니다.',
+      dataReloadedToast: '새 game_data.json 데이터를 적용했습니다.',
+      curtainContinueToast: '엔딩 이후 관찰 모드로 호텔 탐색을 이어갑니다.'
+    };
+
+    let GAME_DATA = null;
+    let state = null;
+    let activeDialogue = null; // { npcId, speaker, choices: [...] } | null
+    let journalTab = 'quests';
+    let monitorTab = 'overview';
+
+    // =========================================================================
+    // === 2. 데이터 로드 (game_data.json) ===
+    // =========================================================================
+    function fmt(template, vars = {}) {
+      if (typeof template !== 'string') return '';
+      return template.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : `{${k}}`));
+    }
+
+    function msg(key, vars = {}) {
+      const val = GAME_DATA?.messages?.[key];
+      if (Array.isArray(val)) return val.map((line) => fmt(line, vars));
+      if (typeof val === 'string') return fmt(val, vars);
+      return FALLBACK_MESSAGES[key] || key;
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function rollRange(min, max, rng = Math.random) {
+      if (min === max) return min;
+      const lo = Math.min(min, max);
+      const hi = Math.max(min, max);
+      return lo + Math.floor(rng() * (hi - lo + 1));
+    }
+
+    async function loadGameData() {
+      const loaderScreen = document.getElementById('loader-screen');
+      const loaderMsg = document.getElementById('loader-msg');
+      const fallbackBox = document.getElementById('loader-file-fallback');
+      const verifyShot = new URLSearchParams(window.location.search).get('verifyShot');
+
+      // 헤드리스 시각 검증(?verifyShot=...) 시 window.load 이전에 동기 로드 보장
+      if (verifyShot) {
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.open('GET', './game_data.json', false);
+          xhr.send(null);
+          if (xhr.status >= 200 && xhr.status < 300) {
+            bootWithData(JSON.parse(xhr.responseText));
+            loaderScreen.classList.add('hidden');
+            return;
+          }
+        } catch {}
+      }
+
+      try {
+        const res = await fetch('./game_data.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        bootWithData(json);
+        loaderScreen.classList.add('hidden');
+      } catch (err) {
+        loaderMsg.textContent = `자동 로드 실패 (${err.message})`;
+        fallbackBox.style.display = 'flex';
+      }
+    }
+
+    function handleLocalJsonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const json = JSON.parse(String(reader.result));
+          if (!json.npcs || !json.fsmRules || !json.locations) {
+            throw new Error('필수 키(npcs / fsmRules / locations)가 누락되었습니다.');
+          }
+          document.getElementById('loader-screen').classList.add('hidden');
+          if (!GAME_DATA) {
+            bootWithData(json);
+          } else {
+            GAME_DATA = json;
+            appendLog('system', FALLBACK_MESSAGES.dataReloadedToast);
+            renderAll();
+          }
+        } catch (parseErr) {
+          alert(`game_data.json 파싱 오류: ${parseErr.message}`);
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    // =========================================================================
+    // === 3. 게임 상태 & 세이브/로드 ===
+    // =========================================================================
+    function getNpcDefs() { return GAME_DATA.npcs; }
+    function getItems() { return GAME_DATA.items; }
+    function getThresholds() { return GAME_DATA.fsmConstants.thresholds; }
+    function getStates() { return GAME_DATA.fsmConstants.states; }
+    function getStateLabels() { return GAME_DATA.fsmConstants.stateLabels; }
+    function getPhases() { return GAME_DATA.fsmConstants.phases; }
+    function getPhaseLabels() { return GAME_DATA.fsmConstants.phaseLabels; }
+    function getEvents() { return GAME_DATA.fsmConstants.events; }
+    function getQuestTypes() { return GAME_DATA.fsmConstants.questTypes; }
+    function getItemTypes() { return GAME_DATA.fsmConstants.itemTypes; }
+
+    function getCharacterFsmRule(npcId) {
+      return GAME_DATA.fsmRules.characters[npcId] || GAME_DATA.fsmRules.defaultRule;
+    }
+
+    function isCorruptedState(st) {
+      const S = getStates();
+      return st === S.OBSESSED || st === S.CORRUPTED || st === S.MUTATED;
+    }
+
+    function isActiveLiving(rec) {
+      const S = getStates();
+      return Boolean(rec && rec.state !== S.DEAD && rec.state !== S.VANISHED);
+    }
+
+    function createFreshExpedition() {
+      return {
+        seed: Math.floor(Math.random() * 1e9),
+        b1DoorOpen: false,
+        b1Switches: { sw1: false, sw2: false, sw3: false },
+        b2Valves: { a: false, b: false },
+        b3Unlocked: false,
+        spawnCache: {}
+      };
+    }
+
+    function createInitialFsmData() {
+      const S = getStates();
+      const npcs = {};
+      for (const [id, def] of Object.entries(getNpcDefs())) {
+        npcs[id] = {
+          id,
+          state: S.CALM,
+          params: { ...def.initialParams },
+          talkedToday: false,
+          helpedCount: 0,
+          betrayedCount: 0,
+          consecutiveQuestSuccess: 0,
+          goalProgress: 0,
+          cumGoalDrop: 0,
+          cumGoalGain: 0,
+          goalResetCount: 0,
+          goalOutcome: null,
+          killCount: 0,
+          knownTastes: [],
+          knownVulnerabilities: [],
+          pendingDeliveries: [],
+          pendingQuestFailures: [],
+          pendingLethalWindows: [],
+          pendingRetaliationQuest: null,
+          permanentImmunities: {
+            corruption: false,
+            trustLocked: false,
+            conditionalStability: false,
+            anchorPeerId: null
+          },
+          sabotagedCount: 0,
+          lastAutonomousDay: -99,
+          lastLethalDay: -99,
+          suppliedPlayerDay: -99,
+          vulnerabilityDisclosed: false,
+          nextPlacement: null,
+          deathCause: null,
+          deathDay: null,
+          mutatedDay: null
+        };
+      }
+
+      const affinity = {};
+      for (const [fromId, row] of Object.entries(GAME_DATA.initialAffinity)) {
+        affinity[fromId] = { ...row };
+      }
+
+      const fsm = { npcs, affinity, history: [] };
+      for (const id of Object.keys(npcs)) {
+        evaluateNpcState(fsm, id, 1);
+      }
+      return fsm;
+    }
+
+    function getDefaultNpcLocation(npcId) {
+      const def = getNpcDefs()[npcId];
+      return {
+        mapId: def?.homeMap || 'lobby',
+        slotId: 'owner',
+        activity: '객실 대기',
+        targetId: null
+      };
+    }
+
+    function createInitialNpcLocations() {
+      const locs = {};
+      for (const id of Object.keys(getNpcDefs())) {
+        locs[id] = getDefaultNpcLocation(id);
+      }
+      return locs;
+    }
+
+    function ensureNpcLocations(st) {
+      if (!st.npcLocations || typeof st.npcLocations !== 'object') {
+        st.npcLocations = createInitialNpcLocations();
+        return;
+      }
+      for (const id of Object.keys(getNpcDefs())) {
+        if (!st.npcLocations[id] || !st.npcLocations[id].mapId) {
+          st.npcLocations[id] = getDefaultNpcLocation(id);
+        }
+      }
+    }
+
+    function assignPhasePlacements(st, phase, rng = Math.random) {
+      ensureNpcLocations(st);
+      const S = getStates();
+
+      for (const id of Object.keys(getNpcDefs())) {
+        const rec = st.fsm.npcs[id];
+        const home = getDefaultNpcLocation(id);
+
+        if (!rec || id === 'heroine' || rec.state === S.DEAD || rec.state === S.VANISHED) {
+          st.npcLocations[id] = {
+            ...home,
+            activity: rec?.state === S.DEAD ? '사망/리타이어' : (rec?.state === S.VANISHED ? '실종' : '404호 휴식')
+          };
+          continue;
+        }
+
+        // 지하 탐사 시간대(EXPLORE): 미아 B1 조우 후보 3곳 중 1곳 출현
+        if (phase === 'explore') {
+          if (id === 'guest_303' && rec.goalOutcome !== 'VANISHED') {
+            const spots = GAME_DATA.b1Config.miaEncounterSpots;
+            const pick = spots[Math.floor(rng() * spots.length) % spots.length];
+            st.npcLocations[id] = {
+              mapId: pick.subZone,
+              slotId: pick.slotId,
+              activity: `B1 지도 측량 중 (${pick.zone})`,
+              targetId: null
+            };
+          } else {
+            st.npcLocations[id] = home;
+          }
+          continue;
+        }
+
+        // 아침/저녁: 밤 정산에서 예약된 방문 의도 우선 반영 (v0.11 그대로 유지)
+        if (rec.nextPlacement && rec.nextPlacement.mapId) {
+          const targetRec = rec.nextPlacement.targetId ? st.fsm.npcs[rec.nextPlacement.targetId] : null;
+          if (!rec.nextPlacement.targetId || (targetRec && targetRec.state !== S.DEAD && targetRec.state !== S.VANISHED)) {
+            st.npcLocations[id] = {
+              mapId: rec.nextPlacement.mapId,
+              slotId: rec.nextPlacement.slotId || 'visitor',
+              activity: rec.nextPlacement.activity || '방문 중',
+              targetId: rec.nextPlacement.targetId || null
+            };
+            continue;
+          }
+          rec.nextPlacement = null;
+        }
+
+        // 저녁 공용 구역 가벼운 외출 (v0.11 프로토타입 규칙)
+        if (id === 'guest_303' && phase === 'evening' && rng() < 0.25) {
+          st.npcLocations[id] = { mapId: 'lobby', slotId: 'lounge', activity: '1F 로비 외출', targetId: null };
+        } else if (id === 'guest_302' && phase === 'evening' && rng() < 0.22) {
+          st.npcLocations[id] = { mapId: 'hotel_3f', slotId: 'corridor_a', activity: '3F 복도 관찰', targetId: null };
+        } else {
+          st.npcLocations[id] = home;
+        }
+      }
+    }
+
+    function formatNpcLocationLabel(st, npcId) {
+      ensureNpcLocations(st);
+      const loc = st.npcLocations[npcId];
+      if (!loc) return '-';
+      const place = GAME_DATA.mapDisplayNames[loc.mapId] || loc.mapId;
+      return `${place} (${loc.activity || '대기'})`;
+    }
+
+    function createInitialGameState(options = {}) {
+      const P = getPhases();
+      const keycardCandidates = Object.keys(getNpcDefs()).filter((id) => getNpcDefs()[id].canIssueQuest);
+      const chosenHolder = options.b2KeycardHolder !== undefined
+        ? options.b2KeycardHolder
+        : keycardCandidates[Math.floor(Math.random() * keycardCandidates.length)];
+
+      const st = {
+        day: 1,
+        phase: P.DAWN,
+        exploredToday: false,
+        currentMap: 'room_404',
+        player: { hp: 100, maxHp: 100, san: 100, maxSan: 100 },
+        inventory: [],
+        unlockedFloors: ['backroom_b1'],
+        expedition: createFreshExpedition(),
+        worldFlags: {
+          outdoor_loop_seen: false,
+          intro_seen: false,
+          b2KeycardHolder: chosenHolder,
+          b2KeycardGiven: false,
+          b2KeycardLost: false,
+          b2LiftAuthorized: false,
+          activeCurtainCall: null,
+          curtainCallDismissed: false,
+          pendingPlayerRewards: [],
+          completedGoals: {}
+        },
+        fsm: createInitialFsmData(),
+        npcLocations: createInitialNpcLocations(),
+        dailyOffers: {},
+        activeQuests: [],
+        completedQuests: [],
+        collectedSpotsToday: [],
+        eventLog: []
+      };
+
+      assignPhasePlacements(st, P.DAWN);
+      refreshDailyOffers(st);
+      return st;
+    }
+
+    function resetExpedition(st) {
+      st.expedition = createFreshExpedition();
+      const IT = getItemTypes();
+      st.inventory = st.inventory.filter((it) => {
+        const def = getItems()[it.itemId];
+        return !(def?.type === IT.KEY && !def.persistent);
+      });
+    }
+
+    function getExpeditionSpawnIndex(st, key, poolLength) {
+      if (!st.expedition) st.expedition = createFreshExpedition();
+      if (!st.expedition.spawnCache) st.expedition.spawnCache = {};
+      if (poolLength <= 1) return 0;
+      if (st.expedition.spawnCache[key] === undefined) {
+        st.expedition.spawnCache[key] = Math.floor(Math.random() * poolLength);
+      }
+      return st.expedition.spawnCache[key] % poolLength;
+    }
+
+    function addItemToInventory(st, itemId) {
+      if (!getItems()[itemId]) return null;
+      const entry = {
+        uid: `${itemId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        itemId,
+        obtainedDay: st.day
+      };
+      st.inventory.push(entry);
+      return entry;
+    }
+
+    function removeInventoryUid(st, uid) {
+      const idx = st.inventory.findIndex((x) => x.uid === uid);
+      return idx >= 0 ? st.inventory.splice(idx, 1)[0] : null;
+    }
+
+    function removeItemById(st, itemId) {
+      const idx = st.inventory.findIndex((x) => x.itemId === itemId);
+      return idx >= 0 ? st.inventory.splice(idx, 1)[0] : null;
+    }
+
+    function hasItem(st, itemId) {
+      return st.inventory.some((x) => x.itemId === itemId);
+    }
+
+    function getActiveQuest(st) {
+      return st.activeQuests.find((q) => q.status === 'active') || null;
+    }
+
+    function acceptQuestFromNpc(st, npcId) {
+      const offer = st.dailyOffers[npcId];
+      if (!offer) return null;
+      const S = getStates();
+
+      const prevQuest = getActiveQuest(st);
+      if (prevQuest && prevQuest.issuerId !== npcId) {
+        prevQuest.status = 'available';
+        const prevRec = st.fsm.npcs[prevQuest.issuerId];
+        if (prevRec && prevRec.state !== S.DEAD && prevRec.state !== S.VANISHED) {
+          st.dailyOffers[prevQuest.issuerId] = prevQuest;
+        }
+      }
+
+      offer.status = 'active';
+      offer.acceptedDay = st.day;
+      st.activeQuests = [offer];
+      delete st.dailyOffers[npcId];
+      if (st.fsm.npcs[npcId]?.pendingRetaliationQuest && offer.questType === st.fsm.npcs[npcId].pendingRetaliationQuest.questType) {
+        st.fsm.npcs[npcId].pendingRetaliationQuest = null;
+      }
+      return { accepted: offer, replaced: prevQuest || null };
+    }
+
+    function saveGameState(st) {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(st));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function loadGameState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.fsm || !parsed.fsm.npcs) return null;
+        ensureNpcLocations(parsed);
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function clearSavedGame() {
+      try { localStorage.removeItem(SAVE_KEY); } catch {}
+    }
+
+    // =========================================================================
+    // === 4. FSM & 자율 행동 엔진 ===
+    // =========================================================================
+    function mapStateToQuadrant(fsmState) {
+      switch (fsmState) {
+        case 'CALM': return 'comfort_normal';
+        case 'TENSE': return 'tense_normal';
+        case 'OBSESSED': return 'comfort_corrupt';
+        case 'CORRUPTED':
+        case 'MUTATED': return 'tense_corrupt';
+        default: return 'comfort_normal';
+      }
+    }
+
+    function generateQuestForNpc(npcId, fsmState, unlockedFloors, grudgeTargetId, day, seedOffset = 0, options = {}) {
+      const QT = getQuestTypes();
+      const desiredQuadrant = mapStateToQuadrant(fsmState);
+      const rule = getCharacterFsmRule(npcId);
+      const templates = GAME_DATA.quests;
+      const isFloorOpen = (tpl) => !tpl.requiresFloor || unlockedFloors.has(tpl.requiresFloor);
+
+      let pool = templates.filter((t) => t.quadrant === desiredQuadrant && isFloorOpen(t));
+      if (pool.length === 0) pool = templates.filter((t) => isFloorOpen(t));
+
+      // 1) 보복 치명 의뢰 예약 (N22 -> N14)
+      if (options.pendingRetaliationQuest && options.pendingRetaliationQuest.targetId) {
+        const grudgePool = templates.filter((t) => t.allowGrudge && t.kind === 'retrieve' && isFloorOpen(t));
+        const retPool = grudgePool.length > 0 ? grudgePool : pool;
+        const tpl = retPool[(day + seedOffset) % retPool.length];
+        return {
+          uid: `${tpl.id}_retaliate_d${day}_${npcId}`,
+          templateId: tpl.id,
+          issuerId: npcId,
+          questType: options.pendingRetaliationQuest.questType || QT.LETHAL_TARGET,
+          quadrant: 'tense_corrupt',
+          kind: tpl.kind,
+          title: tpl.title,
+          targetFloor: tpl.targetFloor,
+          itemId: tpl.itemId || null,
+          spotId: tpl.spotId || null,
+          grudgeTargetId: options.pendingRetaliationQuest.targetId,
+          giftTargetId: null,
+          goalBonusPct: tpl.goalBonusPct || 20,
+          desc: tpl.desc,
+          offerLine: tpl.offerLine,
+          acceptedDay: day,
+          inspected: false,
+          status: 'available'
+        };
+      }
+
+      // 2) 세라(1F) 중립 선물 의뢰 (타락 투숙객 정화 경로)
+      if (rule.isNeutralHelper && options.giftTargetId) {
+        const safePool = templates.filter((t) => t.kind === 'retrieve' && t.quadrant === 'comfort_normal' && isFloorOpen(t));
+        if (safePool.length > 0) {
+          const tpl = safePool[(day + seedOffset) % safePool.length];
+          return {
+            uid: `${tpl.id}_gift_d${day}_${npcId}`,
+            templateId: tpl.id,
+            issuerId: npcId,
+            questType: QT.GIFT_CORRUPTED_PEER,
+            quadrant: tpl.quadrant,
+            kind: tpl.kind,
+            title: `${tpl.title} (투숙객 안부용)`,
+            targetFloor: tpl.targetFloor,
+            itemId: tpl.itemId,
+            spotId: tpl.spotId,
+            grudgeTargetId: null,
+            giftTargetId: options.giftTargetId,
+            goalBonusPct: tpl.goalBonusPct || 20,
+            desc: `${tpl.desc} (세라가 지친 투숙객에게 대신 건넬 안부 물품이다.)`,
+            offerLine: `요즘 ${options.giftTargetName || '303호 손님'} 얼굴이 많이 어두워 보여서요. 지하에서 ${tpl.title.replace(' 회수', '')}을(를) 구해 제게 주시면 제가 직접 전해드리고 싶습니다.`,
+            acceptedDay: day,
+            inspected: false,
+            status: 'available'
+          };
+        }
+      }
+
+      // 3) 선언적 questPolicy 기반 questType 결정
+      const policyList = rule.questPolicy?.[fsmState] || [QT.COMFORT];
+      let questType = policyList[(day + seedOffset) % policyList.length];
+      let giftTargetId = null;
+
+      if (questType === QT.GIFT_HIGHEST_POSITIVE && options.highestPositivePeerId) {
+        giftTargetId = options.highestPositivePeerId;
+      } else if (questType === QT.GIFT_HIGHEST_POSITIVE) {
+        questType = QT.COMFORT;
+      }
+
+      if (grudgeTargetId) {
+        const hostilePolicy = rule.questPolicy?.HOSTILE_TARGET;
+        const knownTastes = Array.isArray(options.knownTastes) ? options.knownTastes : [];
+        if (Array.isArray(hostilePolicy) && hostilePolicy.length > 0 && (fsmState === 'TENSE' || fsmState === 'CORRUPTED' || fsmState === 'MUTATED')) {
+          questType = knownTastes.includes(grudgeTargetId)
+            ? (hostilePolicy.includes(QT.HARM_TARGET) ? QT.HARM_TARGET : hostilePolicy[0])
+            : (hostilePolicy.includes(QT.PROBE_TASTE) ? QT.PROBE_TASTE : hostilePolicy[0]);
+        }
+        const grudgePool = templates.filter((t) => t.allowGrudge && isFloorOpen(t));
+        if (grudgePool.length > 0 && (fsmState === 'CORRUPTED' || fsmState === 'MUTATED' || fsmState === 'TENSE')) {
+          pool = grudgePool;
+        }
+      }
+
+      const idx = (day * 7 + npcId.length * 3 + seedOffset) % pool.length;
+      const tpl = pool[idx];
+
+      return {
+        uid: `${tpl.id}_d${day}_${npcId}`,
+        templateId: tpl.id,
+        issuerId: npcId,
+        questType,
+        quadrant: tpl.quadrant,
+        kind: tpl.kind,
+        title: tpl.title,
+        targetFloor: tpl.targetFloor,
+        itemId: tpl.itemId || null,
+        spotId: tpl.spotId || null,
+        grudgeTargetId: (tpl.allowGrudge || questType === QT.PROBE_TASTE || questType === QT.HARM_TARGET || questType === QT.MALICIOUS) ? (grudgeTargetId || null) : null,
+        giftTargetId,
+        goalBonusPct: tpl.goalBonusPct || 20,
+        desc: tpl.desc,
+        offerLine: tpl.offerLine,
+        acceptedDay: day,
+        inspected: false,
+        status: 'available'
+      };
+    }
+
+    function refreshDailyOffers(st) {
+      const unlockedSet = new Set(st.unlockedFloors);
+      const S = getStates();
+      st.dailyOffers = {};
+
+      for (const [npcId, def] of Object.entries(getNpcDefs())) {
+        const rec = st.fsm.npcs[npcId];
+        if (!def.canIssueQuest || !rec || rec.state === S.DEAD || rec.state === S.VANISHED) continue;
+        if (st.activeQuests.some((q) => q.issuerId === npcId && q.status === 'active')) continue;
+
+        const grudgeTarget = findGrudgeTarget(st.fsm, npcId);
+        let highestPositivePeerId = null;
+        let highestScore = 0;
+        for (const [otherId, sc] of Object.entries(st.fsm.affinity[npcId] || {})) {
+          if (otherId === npcId || otherId === 'heroine') continue;
+          if (!isActiveLiving(st.fsm.npcs[otherId])) continue;
+          if (sc > highestScore) {
+            highestScore = sc;
+            highestPositivePeerId = otherId;
+          }
+        }
+
+        const questOpts = {
+          pendingRetaliationQuest: rec.pendingRetaliationQuest || null,
+          knownTastes: rec.knownTastes || [],
+          highestPositivePeerId
+        };
+
+        if (npcId === 'staff_front' && !isCorruptedState(rec.state)) {
+          const targetCorrupt = ['guest_303', 'guest_302'].find((gid) => {
+            const g = st.fsm.npcs[gid];
+            return isActiveLiving(g) && isCorruptedState(g.state);
+          });
+          if (targetCorrupt) {
+            questOpts.giftTargetId = targetCorrupt;
+            questOpts.giftTargetName = `${getNpcDefs()[targetCorrupt].name}(${getNpcDefs()[targetCorrupt].room})`;
+          }
+        }
+
+        st.dailyOffers[npcId] = generateQuestForNpc(
+          npcId,
+          rec.state,
+          unlockedSet,
+          grudgeTarget,
+          st.day,
+          rec.helpedCount + rec.betrayedCount,
+          questOpts
+        );
+      }
+    }
+
+    function adjustParam(rec, key, delta) {
+      const S = getStates();
+      if (!rec || rec.state === S.DEAD || rec.state === S.VANISHED) return;
+      const imm = rec.permanentImmunities;
+      if (imm) {
+        if (imm.corruption && key === 'corruption' && delta > 0) return;
+        if (imm.trustLocked && key === 'trust') return;
+        if (imm.conditionalStability && key === 'stability' && delta < 0) return;
+      }
+      const cur = rec.params[key] ?? 0;
+      rec.params[key] = Number(clamp(cur + delta, 0, 100).toFixed(2));
+    }
+
+    function adjustAffinity(fsm, fromId, toId, delta) {
+      if (fromId === toId || !fsm.affinity[fromId] || fsm.affinity[fromId][toId] === undefined) return;
+      fsm.affinity[fromId][toId] = Number(clamp(fsm.affinity[fromId][toId] + delta, -100, 100).toFixed(2));
+    }
+
+    function findGrudgeTarget(fsm, npcId) {
+      const row = fsm.affinity[npcId];
+      if (!row) return null;
+      const S = getStates();
+      let worstId = null;
+      let worstScore = getThresholds().affinityLow;
+      for (const otherId of Object.keys(row)) {
+        if (otherId === npcId) continue;
+        const other = fsm.npcs[otherId];
+        if (!other || other.state === S.DEAD || other.state === S.VANISHED) continue;
+        if (row[otherId] <= worstScore) {
+          worstScore = row[otherId];
+          worstId = otherId;
+        }
+      }
+      return worstId;
+    }
+
+    function evaluateNpcState(fsm, npcId, day) {
+      const rec = fsm.npcs[npcId];
+      const S = getStates();
+      const TH = getThresholds();
+      const L = getStateLabels();
+      if (!rec) return null;
+      if (rec.state === S.DEAD || rec.state === S.VANISHED || rec.state === S.IMMUNE_STAY) return rec.state;
+
+      const p = rec.params;
+      const prevState = rec.state;
+
+      const deathCond = (p.vitality <= 0) || (p.grudgeLoad >= 30 && p.stability <= 18);
+      if (deathCond && (p.criticalStreak >= 3 || p.vitality <= 0)) {
+        triggerNpcDeath(fsm, npcId, day);
+        return rec.state;
+      }
+
+      if (p.corruption >= 82 && p.criticalStreak >= 3) {
+        if (rec.state !== S.MUTATED) {
+          rec.state = S.MUTATED;
+          rec.mutatedDay = day;
+          fsm.history.unshift(`D${day} · ${getNpcDefs()[npcId].name}(${getNpcDefs()[npcId].room})이(가) 백룸에 완전히 동화되어 변질되었다.`);
+        }
+        return rec.state;
+      }
+
+      if (prevState === S.MUTATED && p.corruption >= TH.corruptionRecover) {
+        return S.MUTATED;
+      }
+
+      const isCorrupt = (prevState === S.OBSESSED || prevState === S.CORRUPTED || prevState === S.MUTATED)
+        ? p.corruption >= TH.corruptionRecover
+        : p.corruption >= TH.corruptionHigh;
+
+      const isTense = (prevState === S.TENSE || prevState === S.CORRUPTED)
+        ? p.stability < TH.stabilityRecover
+        : p.stability < TH.stabilityLow;
+
+      if (!isCorrupt && !isTense) rec.state = S.CALM;
+      else if (!isCorrupt && isTense) rec.state = S.TENSE;
+      else if (isCorrupt && !isTense) rec.state = S.OBSESSED;
+      else rec.state = S.CORRUPTED;
+
+      if (prevState !== rec.state) {
+        fsm.history.unshift(`D${day} · ${getNpcDefs()[npcId].name}의 상태 변화: ${L[prevState]} → ${L[rec.state]}`);
+        if (fsm.history.length > 60) fsm.history.pop();
+      }
+      return rec.state;
+    }
+
+    function triggerNpcDeath(fsm, deadId, day, customMessage = null) {
+      const S = getStates();
+      const rec = fsm.npcs[deadId];
+      if (!rec || rec.state === S.DEAD) return;
+      rec.state = S.DEAD;
+      rec.deathDay = day;
+      const deadDef = getNpcDefs()[deadId];
+      fsm.history.unshift(customMessage ? `D${day} · ${customMessage}` : `D${day} · [비극] ${deadDef.name}(${deadDef.room})이(가) 객실에서 사라졌다.`);
+      for (const otherId of Object.keys(fsm.npcs)) {
+        if (otherId === deadId) continue;
+        const other = fsm.npcs[otherId];
+        if (!isActiveLiving(other)) continue;
+        const aff = fsm.affinity[otherId]?.[deadId] ?? 0;
+        if (aff >= 0) {
+          adjustParam(other, 'stability', -7);
+          adjustParam(other, 'corruption', 2);
+        } else {
+          adjustParam(other, 'stability', -3);
+          adjustParam(other, 'corruption', 4);
+        }
+      }
+    }
+
+    function applyItemDelivery(fsm, { itemId, recipientId, activeQuest, day }) {
+      const item = getItems()[itemId];
+      const recipient = fsm.npcs[recipientId];
+      const S = getStates();
+      if (!item || !recipient || recipient.state === S.DEAD || recipient.state === S.VANISHED) {
+        return { summary: FALLBACK_MESSAGES.cannotDeliver };
+      }
+
+      const effects = recipientId === 'heroine'
+        ? (item.effectsOnHeroine || item.effectsOnRecipient)
+        : item.effectsOnRecipient;
+
+      const rule = getCharacterFsmRule(recipientId);
+      const recipientWasCorrupted = isCorruptedState(recipient.state);
+      const isDirectPlayerGift = !activeQuest || activeQuest.itemId !== itemId || activeQuest.issuerId !== recipientId;
+
+      // 보드 N65->N51: 타락 상태 STRICT_NPC_ONLY 인물에게 플레이어 단독 선물 시 파라미터 변동 0 + 물질 보답!
+      let materialRewardItemId = null;
+      if (isDirectPlayerGift && recipientWasCorrupted && rule.purifyRule === 'STRICT_NPC_ONLY') {
+        materialRewardItemId = 'almond_can';
+      } else if (effects) {
+        for (const [k, v] of Object.entries(effects)) {
+          if (k === 'corruption' && v < 0 && recipientWasCorrupted && rule.purifyRule === 'STRICT_NPC_ONLY') {
+            continue;
+          }
+          adjustParam(recipient, k, v);
+        }
+      }
+
+      const logs = [];
+      const recipientName = getNpcDefs()[recipientId].name;
+
+      if (activeQuest && activeQuest.itemId === itemId) {
+        const issuerId = activeQuest.issuerId;
+        const issuer = fsm.npcs[issuerId];
+        const issuerName = getNpcDefs()[issuerId].name;
+
+        if (issuerId === recipientId) {
+          recipient.helpedCount += 1;
+          recipient.consecutiveQuestSuccess = (recipient.consecutiveQuestSuccess || 0) + 1;
+          activeQuest.status = 'completed';
+          logs.push(`${recipientName}에게 「${item.name}」을(를) 정상 전달했다.`);
+
+          if (rule.enabledV2) {
+            if (!Array.isArray(recipient.pendingDeliveries)) recipient.pendingDeliveries = [];
+            recipient.pendingDeliveries.push({
+              itemId,
+              useTag: item.useTag || 'safe',
+              questType: activeQuest.questType || 'comfort',
+              giftTargetId: activeQuest.giftTargetId || null,
+              grudgeTargetId: activeQuest.grudgeTargetId || null,
+              day
+            });
+          } else if (activeQuest.grudgeTargetId && fsm.npcs[activeQuest.grudgeTargetId]) {
+            const targetRec = fsm.npcs[activeQuest.grudgeTargetId];
+            if (isActiveLiving(targetRec)) {
+              adjustParam(targetRec, 'grudgeLoad', 12);
+              adjustParam(targetRec, 'stability', -5);
+              adjustAffinity(fsm, activeQuest.grudgeTargetId, issuerId, -12);
+              evaluateNpcState(fsm, activeQuest.grudgeTargetId, day);
+              logs.push(`그날 이후 ${getNpcDefs()[activeQuest.grudgeTargetId].name}의 방 쪽에서 불길한 기척이 잦아졌다.`);
+            }
+          }
+        } else {
+          // 의뢰자 배신 → 제3자 전달
+          activeQuest.status = 'betrayed';
+          if (issuer && isActiveLiving(issuer)) {
+            issuer.betrayedCount += 1;
+            issuer.consecutiveQuestSuccess = 0;
+            if (!Array.isArray(issuer.pendingQuestFailures)) issuer.pendingQuestFailures = [];
+            issuer.pendingQuestFailures.push({ questType: activeQuest.questType || 'comfort', day });
+            adjustParam(issuer, 'trust', -10);
+            adjustParam(issuer, 'stability', -6);
+            adjustParam(issuer, 'corruption', 4);
+            adjustAffinity(fsm, issuerId, recipientId, -14);
+            evaluateNpcState(fsm, issuerId, day);
+          }
+          adjustParam(recipient, 'trust', 3);
+          adjustAffinity(fsm, recipientId, issuerId, -4);
+          logs.push(`${issuerName}에게 주기로 한 「${item.name}」을(를) 대신 ${recipientName}에게 건넸다. (${issuerName}의 신뢰와 관계가 흔들린다)`);
+        }
+      } else if (materialRewardItemId) {
+        logs.push(`${recipientName}에게 「${item.name}」을(를) 건넸다. 상태에는 변화가 없었지만 대신 아몬드 워터 캔을 건네받았다.`);
+      } else {
+        logs.push(`${recipientName}에게 「${item.name}」을(를) 건넸다.`);
+      }
+
+      evaluateNpcState(fsm, recipientId, day);
+      fsm.history.unshift(`D${day} · ${logs[0]}`);
+      if (fsm.history.length > 60) fsm.history.pop();
+      return { summary: logs.join(' '), materialRewardItemId };
+    }
+
+    function applyInspectReport(fsm, { activeQuest, day }) {
+      const issuer = fsm.npcs[activeQuest.issuerId];
+      if (!issuer || !isActiveLiving(issuer)) return { summary: '보고할 수 없는 대상입니다.' };
+
+      issuer.helpedCount += 1;
+      issuer.consecutiveQuestSuccess = (issuer.consecutiveQuestSuccess || 0) + 1;
+      activeQuest.status = 'completed';
+
+      const rule = getCharacterFsmRule(activeQuest.issuerId);
+      if (rule.enabledV2) {
+        if (!Array.isArray(issuer.pendingDeliveries)) issuer.pendingDeliveries = [];
+        issuer.pendingDeliveries.push({
+          itemId: null,
+          useTag: 'safe',
+          questType: activeQuest.questType || 'comfort',
+          giftTargetId: activeQuest.giftTargetId || null,
+          grudgeTargetId: activeQuest.grudgeTargetId || null,
+          day
+        });
+      }
+
+      adjustParam(issuer, 'trust', 5);
+      if (activeQuest.quadrant === 'comfort_normal') {
+        adjustParam(issuer, 'stability', 4);
+        adjustParam(issuer, 'corruption', -2);
+      } else if (activeQuest.quadrant === 'comfort_corrupt') {
+        adjustParam(issuer, 'stability', 3);
+        adjustParam(issuer, 'corruption', 6);
+      } else if (activeQuest.quadrant === 'tense_normal') {
+        adjustParam(issuer, 'stability', -2);
+        adjustParam(issuer, 'corruption', -2);
+      } else if (activeQuest.quadrant === 'tense_corrupt') {
+        adjustParam(issuer, 'stability', -5);
+        adjustParam(issuer, 'corruption', 7);
+      }
+
+      const logs = [`${getNpcDefs()[activeQuest.issuerId].name}에게 「${activeQuest.title}」 조사 결과를 보고했다.`];
+      if (activeQuest.grudgeTargetId && fsm.npcs[activeQuest.grudgeTargetId]) {
+        const targetRec = fsm.npcs[activeQuest.grudgeTargetId];
+        if (isActiveLiving(targetRec)) {
+          adjustParam(targetRec, 'grudgeLoad', 10);
+          adjustParam(targetRec, 'stability', -4);
+          adjustAffinity(fsm, activeQuest.grudgeTargetId, activeQuest.issuerId, -10);
+          evaluateNpcState(fsm, activeQuest.grudgeTargetId, day);
+          logs.push(`${getNpcDefs()[activeQuest.grudgeTargetId].name}에 대한 의심이 깊어졌다.`);
+        }
+      }
+
+      evaluateNpcState(fsm, activeQuest.issuerId, day);
+      fsm.history.unshift(`D${day} · ${logs[0]}`);
+      if (fsm.history.length > 60) fsm.history.pop();
+      return { summary: logs.join(' ') };
+    }
+
+    function applyDailyTick(fsm, { nextDay, unlockedB2, unlockedB3, expiredQuests = [] }) {
+      const S = getStates();
+      const depthFactor = 1 + (unlockedB2 ? 0.25 : 0) + (unlockedB3 ? 0.35 : 0);
+
+      for (const q of expiredQuests) {
+        const issuer = fsm.npcs[q.issuerId];
+        if (isActiveLiving(issuer)) {
+          issuer.consecutiveQuestSuccess = 0;
+          if (!Array.isArray(issuer.pendingQuestFailures)) issuer.pendingQuestFailures = [];
+          issuer.pendingQuestFailures.push({ questType: q.questType || 'comfort', day: nextDay });
+          adjustParam(issuer, 'trust', -2);
+          adjustParam(issuer, 'stability', -1.5);
+        }
+      }
+
+      for (const id of Object.keys(fsm.npcs)) {
+        const rec = fsm.npcs[id];
+        if (!isActiveLiving(rec)) continue;
+        const p = rec.params;
+
+        adjustParam(rec, 'corruption', 0.45 * depthFactor);
+        adjustParam(rec, 'stability', -0.45);
+
+        if (id === 'heroine') {
+          const decay = p.corruption >= 60 ? -1.4 : -0.85;
+          adjustParam(rec, 'vitality', decay);
+        } else {
+          if (p.corruption >= 70 && p.stability <= 35) adjustParam(rec, 'vitality', -1.4);
+          else if (p.grudgeLoad >= 20) adjustParam(rec, 'vitality', -1.2);
+          else if (p.stability >= 60 && p.corruption < 40) adjustParam(rec, 'vitality', 0.4);
+        }
+
+        if (!rec.talkedToday) adjustParam(rec, 'trust', -0.35);
+        rec.talkedToday = false;
+
+        const inCritical = (p.vitality <= 5) || (p.corruption >= 82) || (p.grudgeLoad >= 30 && p.stability <= 18);
+        p.criticalStreak = inCritical ? (p.criticalStreak || 0) + 1 : Math.max(0, (p.criticalStreak || 0) - 1);
+        evaluateNpcState(fsm, id, nextDay);
+      }
+
+      const ids = Object.keys(fsm.npcs);
+      for (const a of ids) {
+        const recA = fsm.npcs[a];
+        if (!isActiveLiving(recA)) continue;
+        for (const b of ids) {
+          if (a === b) continue;
+          if (!isActiveLiving(fsm.npcs[b])) continue;
+          const aff = fsm.affinity[a]?.[b] ?? 0;
+          if (aff <= -20 && (recA.state === S.TENSE || recA.state === S.CORRUPTED)) {
+            adjustAffinity(fsm, a, b, -0.6);
+          }
+        }
+      }
+    }
+
+    // --- 2계층 자율 행동 인터프리터 (behaviorEngine.js 100% 이관) ---
+    function pushEventLog(st, text) {
+      const entry = `D${st.day} · ${text}`;
+      if (!Array.isArray(st.eventLog)) st.eventLog = [];
+      st.eventLog.unshift(entry);
+      if (st.eventLog.length > 60) st.eventLog.pop();
+      if (st.fsm && Array.isArray(st.fsm.history)) {
+        st.fsm.history.unshift(entry);
+        if (st.fsm.history.length > 60) st.fsm.history.pop();
+      }
+    }
+
+    function handleHolderDeathCardkey(st, deadNpcId) {
+      if (!st.worldFlags) return;
+      if (st.worldFlags.b2KeycardHolder === deadNpcId && !st.worldFlags.b2KeycardGiven && !st.worldFlags.b2LiftAuthorized) {
+        st.worldFlags.b2KeycardHolder = null;
+        st.worldFlags.b2KeycardLost = true;
+        pushEventLog(st, `${getNpcDefs()[deadNpcId]?.name || deadNpcId}의 이탈과 함께 B2 승강기 카드키의 행방이 사라졌다. (B1 자원으로 버틸 수는 있다)`);
+      }
+    }
+
+    function canTransferB2Cardkey(st, npcId) {
+      const rec = st?.fsm?.npcs?.[npcId];
+      if (!isActiveLiving(rec)) return false;
+      if (st.worldFlags?.b2KeycardHolder !== npcId) return false;
+      if (st.worldFlags.b2KeycardGiven || st.worldFlags.b2LiftAuthorized) return false;
+      const ck = getCharacterFsmRule(npcId).cardkeyRule || { minTrust: 70, minConsecutiveQuests: 0 };
+      return (rec.params.trust || 0) >= (ck.minTrust ?? 70)
+        && (rec.consecutiveQuestSuccess || 0) >= (ck.minConsecutiveQuests ?? 0);
+    }
+
+    function findLowestAffinityPeer(fsm, actorId) {
+      const row = fsm.affinity[actorId] || {};
+      let bestId = null;
+      let worst = 999;
+      for (const otherId of Object.keys(fsm.npcs)) {
+        if (otherId === actorId || otherId === 'heroine') continue;
+        if (!isActiveLiving(fsm.npcs[otherId])) continue;
+        const sc = row[otherId] ?? 0;
+        if (sc < worst) { worst = sc; bestId = otherId; }
+      }
+      return bestId;
+    }
+
+    function findMaxAffinityLivingPeer(fsm, npcId, minScore = 100) {
+      for (const otherId of Object.keys(fsm.npcs)) {
+        if (otherId === npcId || otherId === 'heroine') continue;
+        if (!isActiveLiving(fsm.npcs[otherId])) continue;
+        if ((fsm.affinity[otherId]?.[npcId] ?? 0) >= minScore) return otherId;
+      }
+      return null;
+    }
+
+    function hasPeerWithMyAffinityAtLeast(fsm, npcId, threshold) {
+      for (const [otherId, sc] of Object.entries(fsm.affinity[npcId] || {})) {
+        if (otherId === npcId || otherId === 'heroine') continue;
+        if (!isActiveLiving(fsm.npcs[otherId])) continue;
+        if (sc >= threshold) return otherId;
+      }
+      return null;
+    }
+
+    function checkCumulativeWatchers(st, npcId, goalDelta, rng) {
+      const rec = st.fsm.npcs[npcId];
+      const rule = getCharacterFsmRule(npcId);
+      if (!isActiveLiving(rec) || !Array.isArray(rule.watchers) || rule.watchers.length === 0) return;
+      if (goalDelta < 0) rec.cumGoalDrop = (rec.cumGoalDrop || 0) + Math.abs(goalDelta);
+      if (goalDelta > 0) rec.cumGoalGain = (rec.cumGoalGain || 0) + goalDelta;
+
+      for (const w of rule.watchers) {
+        if (w.states && !w.states.includes(rec.state)) continue;
+        const field = w.metric === 'goalDrop' ? 'cumGoalDrop' : 'cumGoalGain';
+        while ((rec[field] || 0) >= w.step) {
+          rec[field] -= w.step;
+          pushEventLog(st, `[누적 충격] ${getNpcDefs()[npcId].name}의 ${rule.goal?.label || '목표'} 누적 변동(${w.step})이 임계에 도달했다.`);
+          applyEffectAtoms(st, { npcId, effects: w.effects, rng, skipWatcherCheck: true });
+        }
+      }
+    }
+
+    function broadcastPeerCrisis(st, peerId, kind, rng) {
+      const EV = getEvents();
+      for (const otherId of Object.keys(st.fsm.npcs)) {
+        if (otherId === peerId || otherId === 'heroine') continue;
+        if (!isActiveLiving(st.fsm.npcs[otherId])) continue;
+        if (!getCharacterFsmRule(otherId).enabledV2) continue;
+        dispatchFsmEvent(st, { npcId: otherId, eventId: EV.WITNESSED_PEER_CRISIS, actorId: peerId, crisisKind: kind, rng });
+      }
+    }
+
+    function applyEffectAtoms(st, { npcId, actorId = null, targetId = null, effects = [], rng = Math.random, skipWatcherCheck = false, depth = 0 }) {
+      if (depth > 4 || !Array.isArray(effects) || effects.length === 0) return;
+      const fsm = st.fsm;
+      const rec = fsm.npcs[npcId];
+      if (!rec) return;
+      const S = getStates();
+      const EV = getEvents();
+      const QT = getQuestTypes();
+      const TH = getThresholds();
+      const rule = getCharacterFsmRule(npcId);
+      const wasCorrupted = isCorruptedState(rec.state);
+
+      for (const ef of effects) {
+        if (ef.stat) {
+          const val = rollRange(ef.min, ef.max, rng);
+          if (ef.stat === 'goalProgress') {
+            const next = clamp((rec.goalProgress || 0) + val, 0, 100);
+            rec.goalProgress = Number(next.toFixed(2));
+            if (!skipWatcherCheck && val !== 0) checkCumulativeWatchers(st, npcId, val, rng);
+          } else {
+            adjustParam(rec, ef.stat, val);
+          }
+          continue;
+        }
+
+        if (ef.affinity) {
+          const val = rollRange(ef.min, ef.max, rng);
+          if (ef.affinity === 'withActor' && actorId && actorId !== npcId) adjustAffinity(fsm, npcId, actorId, val);
+          else if (ef.affinity === 'withTarget' && targetId && targetId !== npcId) adjustAffinity(fsm, npcId, targetId, val);
+          else if (ef.affinity === 'aoeAll') {
+            for (const otherId of Object.keys(fsm.npcs)) {
+              if (otherId === npcId) continue;
+              adjustAffinity(fsm, npcId, otherId, val);
+              adjustAffinity(fsm, otherId, npcId, val);
+            }
+          }
+          continue;
+        }
+
+        if (ef.op) {
+          const peerId = targetId || actorId;
+          switch (ef.op) {
+            case 'unlockTasteOf': {
+              if (peerId && peerId !== npcId) {
+                if (!Array.isArray(rec.knownTastes)) rec.knownTastes = [];
+                if (!Array.isArray(rec.knownVulnerabilities)) rec.knownVulnerabilities = [];
+                if (!rec.knownTastes.includes(peerId)) rec.knownTastes.push(peerId);
+                if (!rec.knownVulnerabilities.includes(peerId)) rec.knownVulnerabilities.push(peerId);
+                pushEventLog(st, `${getNpcDefs()[npcId].name}이(가) ${getNpcDefs()[peerId]?.name || peerId}의 취향과 약점을 파악했다.`);
+                dispatchFsmEvent(st, { npcId: peerId, eventId: EV.DETECTED_TASTE_PROBE, actorId: npcId, rng, depth: depth + 1 });
+              }
+              break;
+            }
+            case 'triggerHighAffinitySocial': {
+              if (peerId && peerId !== npcId && isActiveLiving(fsm.npcs[peerId])) {
+                pushEventLog(st, `[대호감 교류] ${getNpcDefs()[npcId].name}이(가) 취향을 저격해 ${getNpcDefs()[peerId].name}과(와) 깊은 유대를 나눴다.`);
+                dispatchFsmEvent(st, { npcId, eventId: EV.RECEIVED_HIGH_AFFINITY_SOCIAL, actorId: peerId, rng, depth: depth + 1 });
+                dispatchFsmEvent(st, { npcId: peerId, eventId: EV.RECEIVED_HIGH_AFFINITY_SOCIAL, actorId: npcId, rng, depth: depth + 1 });
+              }
+              break;
+            }
+            case 'grantSupplyToPlayer': {
+              if (!st.worldFlags.pendingPlayerRewards) st.worldFlags.pendingPlayerRewards = [];
+              st.worldFlags.pendingPlayerRewards.push({ itemId: ef.itemId || 'almond_can', fromId: npcId, day: st.day });
+              break;
+            }
+            case 'transferCardkey': {
+              if (st.worldFlags.b2KeycardHolder === npcId) st.worldFlags.b2KeycardGiven = true;
+              break;
+            }
+            case 'enqueueLethalWindow': {
+              const victimId = targetId || findLowestAffinityPeer(fsm, npcId);
+              if (victimId && isActiveLiving(fsm.npcs[victimId])) {
+                if (!Array.isArray(rec.pendingLethalWindows)) rec.pendingLethalWindows = [];
+                if (!rec.pendingLethalWindows.some((w) => !w.resolved && w.targetId === victimId)) {
+                  rec.pendingLethalWindows.push({
+                    actorId: npcId,
+                    targetId: victimId,
+                    remainingTurns: ef.turns || TH.lethalWindowTurns,
+                    resolved: false,
+                    startedDay: st.day
+                  });
+                  const victim = fsm.npcs[victimId];
+                  adjustParam(victim, 'vitality', -45);
+                  adjustParam(victim, 'grudgeLoad', 20);
+                  adjustParam(victim, 'stability', -15);
+                  adjustAffinity(fsm, victimId, npcId, -30);
+                  rec.lastLethalDay = st.day;
+                  pushEventLog(st, `[치명 시도] ${getNpcDefs()[npcId].name}이(가) ${getNpcDefs()[victimId].name}에게 치명적 위해를 가했다.`);
+                  if (victim.params.vitality <= 0) {
+                    victim.deathCause = 'killed';
+                    triggerNpcDeath(fsm, victimId, st.day, `${getNpcDefs()[victimId].name}(${getNpcDefs()[victimId].room})이(가) 밤사이 습격을 받아 객실에서 사라졌다.`);
+                    handleHolderDeathCardkey(st, victimId);
+                    broadcastPeerCrisis(st, victimId, 'DEAD', rng);
+                  }
+                }
+              }
+              break;
+            }
+            case 'triggerRetaliationQuest': {
+              if (actorId && actorId !== npcId) {
+                rec.pendingRetaliationQuest = { questType: ef.questType || QT.LETHAL_TARGET, targetId: actorId };
+                pushEventLog(st, `${getNpcDefs()[npcId].name}이(가) ${getNpcDefs()[actorId].name}에 대한 치명적 보복을 결심했다.`);
+              }
+              break;
+            }
+            case 'healHeroineLarge': {
+              const heroine = fsm.npcs.heroine;
+              if (heroine && heroine.state !== S.DEAD) {
+                adjustParam(heroine, 'vitality', ef.amount || 45);
+                adjustParam(heroine, 'stability', 15);
+                pushEventLog(st, `[기적] ${getNpcDefs()[npcId].name}의 마지막 배려로 404호 유나의 쇠약이 크게 호전되었다!`);
+              }
+              break;
+            }
+            case 'resetToInitialStats': {
+              const def = getNpcDefs()[npcId];
+              rec.params = { ...def.initialParams };
+              rec.goalProgress = 0;
+              rec.cumGoalDrop = 0;
+              rec.cumGoalGain = 0;
+              rec.consecutiveQuestSuccess = 0;
+              rec.goalResetCount = (rec.goalResetCount || 0) + 1;
+              rec.state = S.CALM;
+              rec.goalOutcome = 'RESET_DISTRUST';
+              pushEventLog(st, `[불신 리셋] ${def.name}이(가) 모든 것을 의심하며 기억과 관계를 초기 상태로 되돌려 버렸다.`);
+              break;
+            }
+            case 'grantPermanentImmunity': {
+              const anchor = findMaxAffinityLivingPeer(fsm, npcId, 100);
+              rec.state = S.IMMUNE_STAY;
+              rec.goalOutcome = 'IMMUNE_STAY';
+              rec.permanentImmunities = {
+                corruption: true,
+                trustLocked: true,
+                conditionalStability: Boolean(anchor),
+                anchorPeerId: anchor || null
+              };
+              pushEventLog(st, `[영구 잔류] ${getNpcDefs()[npcId].name}이(가) 완전한 신뢰 속에 타락 영구 면역을 얻고 호텔에 남기로 했다.`);
+              break;
+            }
+            case 'vanish': {
+              rec.state = S.VANISHED;
+              rec.goalOutcome = 'VANISHED';
+              handleHolderDeathCardkey(st, npcId);
+              pushEventLog(st, `[실종] ${getNpcDefs()[npcId].name}(${getNpcDefs()[npcId].room})이(가) 목표를 끝낸 뒤 호텔에서 자취를 감췄다.`);
+              broadcastPeerCrisis(st, npcId, 'VANISHED', rng);
+              break;
+            }
+            case 'triggerSuicide': {
+              rec.deathCause = 'suicide';
+              rec.goalOutcome = 'SUICIDE';
+              triggerNpcDeath(fsm, npcId, st.day, `${getNpcDefs()[npcId].name}(${getNpcDefs()[npcId].room})이(가) 타락에서 깨어난 직후 지난 살해의 죄책감을 견디지 못하고 스스로 자취를 감췄다.`);
+              handleHolderDeathCardkey(st, npcId);
+              pushEventLog(st, `[자살 루트] ${getNpcDefs()[npcId].name}이(가) 죄책감을 견디지 못하고 리타이어했다.`);
+              broadcastPeerCrisis(st, npcId, 'DEAD', rng);
+              break;
+            }
+            case 'returnToNormal': {
+              rec.state = S.CALM;
+              pushEventLog(st, `${getNpcDefs()[npcId].name}이(가) 타락에서 벗어나 정상 대기 상태로 복귀했다.`);
+              break;
+            }
+            case 'forcedCurtainCall': {
+              const endDef = (rule.endings || []).find((e) => e.id === ef.endingId);
+              rec.goalOutcome = ef.endingId;
+              st.worldFlags.activeCurtainCall = {
+                endingId: ef.endingId,
+                npcId,
+                title: endDef?.title || `${getNpcDefs()[npcId].name} 엔딩`,
+                summary: endDef?.summary || `${getNpcDefs()[npcId].name}의 집착이 호텔의 서사를 강제로 닫아 버렸다.`,
+                day: st.day
+              };
+              pushEventLog(st, `[강제 커튼콜] ${st.worldFlags.activeCurtainCall.title} 발동!`);
+              break;
+            }
+          }
+        }
+      }
+
+      const prevAfter = rec.state;
+      evaluateNpcState(fsm, npcId, st.day);
+      if (wasCorrupted && !isCorruptedState(rec.state) && isActiveLiving(rec) && prevAfter !== S.IMMUNE_STAY) {
+        dispatchFsmEvent(st, { npcId, eventId: EV.PURIFIED_FROM_CORRUPTION, actorId, rng, depth: depth + 1 });
+      } else if (!wasCorrupted && isCorruptedState(rec.state)) {
+        broadcastPeerCrisis(st, npcId, 'CORRUPTED', rng);
+      }
+    }
+
+    function dispatchFsmEvent(st, { npcId, eventId, actorId = null, targetId = null, questType = null, outcome = null, crisisKind = null, rng = Math.random, depth = 0 }) {
+      if (depth > 4) return false;
+      const rec = st.fsm.npcs[npcId];
+      if (!rec) return false;
+      const EV = getEvents();
+      const QT = getQuestTypes();
+      const rule = getCharacterFsmRule(npcId);
+
+      if (eventId === EV.QUEST_COMPLETED || eventId === EV.QUEST_FAILED) {
+        const qe = rule.questEffects?.[questType] || rule.questEffects?.[QT.COMFORT];
+        if (!qe) return false;
+        const list = eventId === EV.QUEST_COMPLETED ? qe.success : qe.fail;
+        applyEffectAtoms(st, { npcId, actorId, targetId, effects: list, rng, depth: depth + 1 });
+        return true;
+      }
+
+      const handlers = rule.eventHandlers?.[eventId];
+      if (!Array.isArray(handlers) || handlers.length === 0) return false;
+
+      let fired = false;
+      for (const h of handlers) {
+        if (h.states && !h.states.includes(rec.state)) continue;
+        if (h.whenOutcome && h.whenOutcome !== outcome) continue;
+        if (h.crisisKinds && !h.crisisKinds.includes(crisisKind)) continue;
+        if (h.whenKillCountAtLeast !== undefined && (rec.killCount || 0) < h.whenKillCountAtLeast) continue;
+        if (h.whenKillCountEquals !== undefined && (rec.killCount || 0) !== h.whenKillCountEquals) continue;
+
+        if (h.effects) {
+          applyEffectAtoms(st, { npcId, actorId, targetId, effects: h.effects, rng, depth: depth + 1 });
+          fired = true;
+        }
+        if (h.whenKnowsActorTaste && actorId && Array.isArray(rec.knownTastes) && rec.knownTastes.includes(actorId)) {
+          applyEffectAtoms(st, { npcId, actorId, targetId, effects: h.whenKnowsActorTaste, rng, depth: depth + 1 });
+          fired = true;
+        }
+      }
+      return fired;
+    }
+
+    function tickLethalWindowsAndImmunities(st, rng) {
+      const fsm = st.fsm;
+      const S = getStates();
+      const EV = getEvents();
+      const TH = getThresholds();
+
+      for (const npcId of Object.keys(fsm.npcs)) {
+        const rec = fsm.npcs[npcId];
+        if (!rec) continue;
+
+        if (Array.isArray(rec.pendingLethalWindows) && rec.pendingLethalWindows.length > 0) {
+          for (const win of rec.pendingLethalWindows) {
+            if (win.resolved) continue;
+            const victim = fsm.npcs[win.targetId];
+            if (!victim || victim.state === S.DEAD) {
+              win.resolved = true;
+              rec.killCount = (rec.killCount || 0) + 1;
+              dispatchFsmEvent(st, { npcId, eventId: EV.LETHAL_WINDOW_RESOLVED, targetId: win.targetId, outcome: 'DEATH', rng });
+            } else {
+              win.remainingTurns -= 1;
+              if (win.remainingTurns <= 0) {
+                win.resolved = true;
+                dispatchFsmEvent(st, { npcId, eventId: EV.LETHAL_WINDOW_RESOLVED, targetId: win.targetId, outcome: 'SURVIVE', rng });
+              }
+            }
+          }
+          rec.pendingLethalWindows = rec.pendingLethalWindows.filter((w) => !w.resolved);
+        }
+
+        if (rec.state === S.IMMUNE_STAY && rec.permanentImmunities?.anchorPeerId) {
+          const anchorId = rec.permanentImmunities.anchorPeerId;
+          const anchor = fsm.npcs[anchorId];
+          const anchorAff = fsm.affinity[anchorId]?.[npcId] ?? 0;
+          if (!isActiveLiving(anchor) || anchorAff < 100) {
+            rec.permanentImmunities.conditionalStability = false;
+            rec.permanentImmunities.anchorPeerId = null;
+            adjustParam(rec, 'stability', -25);
+            pushEventLog(st, `${getNpcDefs()[npcId].name}의 영구 잔류 조건이 흔들리며 안정도 면역이 해제되었다.`);
+            if (rec.params.stability < TH.stabilityLow) {
+              applyEffectAtoms(st, { npcId, effects: [{ op: 'vanish' }], rng });
+            }
+          }
+        }
+      }
+    }
+
+    function checkAndResolveEndings(st, npcId, rng = Math.random) {
+      const fsm = st.fsm;
+      const rec = fsm.npcs[npcId];
+      const S = getStates();
+      if (!isActiveLiving(rec) || rec.state === S.IMMUNE_STAY) return null;
+      const rule = getCharacterFsmRule(npcId);
+      if (!Array.isArray(rule.endings) || rule.endings.length === 0) return null;
+
+      const sorted = [...rule.endings].sort((a, b) => (a.priority || 99) - (b.priority || 99));
+      for (const end of sorted) {
+        const cond = end.condition || {};
+        if (cond.goalAtLeast !== undefined && (rec.goalProgress || 0) < cond.goalAtLeast) continue;
+        if (cond.minTrust !== undefined && (rec.params.trust || 0) < cond.minTrust) continue;
+        if (cond.states && !cond.states.includes(rec.state)) continue;
+        if (cond.requireMaxAffinityLivingPeer && !findMaxAffinityLivingPeer(fsm, npcId, 100)) continue;
+        if (cond.minPeerAffinity !== undefined && !hasPeerWithMyAffinityAtLeast(fsm, npcId, cond.minPeerAffinity)) continue;
+
+        applyEffectAtoms(st, { npcId, effects: end.effects, rng });
+        if (!st.worldFlags.completedGoals) st.worldFlags.completedGoals = {};
+        st.worldFlags.completedGoals[npcId] = { outcome: end.id, day: st.day, state: rec.state };
+        return end.id;
+      }
+      return null;
+    }
+
+    function resolveNightBehaviorTick(st, { rng = Math.random } = {}) {
+      const fsm = st.fsm;
+      const EV = getEvents();
+      const QT = getQuestTypes();
+      const TH = getThresholds();
+      const activeActorIds = Object.keys(fsm.npcs).filter((id) => getCharacterFsmRule(id).enabledV2);
+      const resolvedLog = [];
+
+      for (const id of activeActorIds) {
+        if (fsm.npcs[id]) fsm.npcs[id].nextPlacement = null;
+      }
+
+      // P1: x턴 사망 카운트 & 영구 면역 점검
+      tickLethalWindowsAndImmunities(st, rng);
+
+      // P2: 결말 선평가
+      for (const actorId of activeActorIds) {
+        const endId = checkAndResolveEndings(st, actorId, rng);
+        if (endId) resolvedLog.push({ type: 'ENDING', actorId, endId });
+      }
+
+      // P3: 의뢰 좌절 / 완수 대리 실행
+      const attackedThisNight = new Set();
+      for (const actorId of activeActorIds) {
+        const rec = fsm.npcs[actorId];
+        if (!isActiveLiving(rec)) continue;
+
+        if (Array.isArray(rec.pendingQuestFailures) && rec.pendingQuestFailures.length > 0) {
+          for (const fl of rec.pendingQuestFailures.splice(0)) {
+            dispatchFsmEvent(st, { npcId: actorId, eventId: EV.QUEST_FAILED, questType: fl.questType, rng });
+            resolvedLog.push({ type: 'QUEST_FAILED', actorId, questType: fl.questType });
+          }
+        }
+
+        if (Array.isArray(rec.pendingDeliveries) && rec.pendingDeliveries.length > 0) {
+          for (const del of rec.pendingDeliveries.splice(0)) {
+            const item = del.itemId ? getItems()[del.itemId] : null;
+            const useTag = del.useTag || item?.useTag || 'safe';
+            const targetId = del.giftTargetId || del.grudgeTargetId || findLowestAffinityPeer(fsm, actorId);
+
+            dispatchFsmEvent(st, { npcId: actorId, eventId: EV.QUEST_COMPLETED, targetId, questType: del.questType || 'comfort', rng });
+
+            if (del.giftTargetId && isActiveLiving(fsm.npcs[del.giftTargetId])) {
+              dispatchFsmEvent(st, { npcId: del.giftTargetId, eventId: EV.RECEIVED_NPC_GIFT, actorId, rng });
+              rec.nextPlacement = {
+                mapId: getNpcDefs()[del.giftTargetId]?.homeMap || 'lobby',
+                slotId: 'visitor',
+                activity: `${getNpcDefs()[del.giftTargetId].name}에게 선물 전달`,
+                targetId: del.giftTargetId
+              };
+              resolvedLog.push({ type: 'NPC_GIFT', actorId, targetId: del.giftTargetId });
+            } else if (targetId && isActiveLiving(fsm.npcs[targetId])) {
+              const qt = del.questType || '';
+              const intelChance = getCharacterFsmRule(actorId).traits?.INTELLECT?.escalateChance || 0;
+              const doCritical = qt === QT.LETHAL_TARGET
+                || (qt === QT.HARM_TARGET && useTag === 'harmful')
+                || (isCorruptedState(rec.state) && (useTag === 'harmful' || (useTag === 'dual' && intelChance > 0 && rng() < intelChance)));
+
+              if (doCritical) {
+                dispatchFsmEvent(st, { npcId: targetId, eventId: EV.RECEIVED_CRITICAL_SABOTAGE, actorId, rng });
+                fsm.npcs[targetId].sabotagedCount = (fsm.npcs[targetId].sabotagedCount || 0) + 1;
+                attackedThisNight.add(targetId);
+                resolvedLog.push({ type: 'CRITICAL_SABOTAGE', actorId, targetId });
+              } else if (qt === QT.HARM_TARGET || (useTag === 'dual' && (fsm.affinity[actorId]?.[targetId] ?? 0) <= -20)) {
+                dispatchFsmEvent(st, { npcId: targetId, eventId: EV.RECEIVED_MINOR_DAMAGE, actorId, rng });
+                fsm.npcs[targetId].sabotagedCount = (fsm.npcs[targetId].sabotagedCount || 0) + 1;
+                attackedThisNight.add(targetId);
+                resolvedLog.push({ type: 'MINOR_DAMAGE', actorId, targetId });
+              }
+            }
+          }
+        }
+      }
+
+      // P4: 자율 사회 행동 (최대 2건/밤)
+      let autonomousCount = 0;
+      for (const actorId of activeActorIds) {
+        if (autonomousCount >= 2) break;
+        const rec = fsm.npcs[actorId];
+        if (!isActiveLiving(rec) || attackedThisNight.has(actorId)) continue;
+        const rule = getCharacterFsmRule(actorId);
+
+        // [배려]
+        const care = rule.traits?.CARE;
+        if (care && care.activeStates.includes(rec.state) && (st.day - (rec.lastAutonomousDay ?? -99)) >= 3) {
+          const targetId = activeActorIds.find((otherId) => {
+            if (otherId === actorId || attackedThisNight.has(otherId)) return false;
+            const other = fsm.npcs[otherId];
+            if (!isActiveLiving(other)) return false;
+            const hostile = (fsm.affinity[otherId]?.[actorId] ?? 0) < 0 || (fsm.affinity[actorId]?.[otherId] ?? 0) < 0;
+            const lowVit = (other.params.vitality ?? 100) <= TH.vitalityLow;
+            return hostile || lowVit;
+          });
+          if (targetId) {
+            applyEffectAtoms(st, { npcId: actorId, targetId, effects: care.selfEffects || [], rng });
+            dispatchFsmEvent(st, { npcId: targetId, eventId: EV.RECEIVED_NPC_GIFT, actorId, rng });
+            adjustAffinity(fsm, actorId, targetId, 3);
+            rec.lastAutonomousDay = st.day;
+            rec.nextPlacement = {
+              mapId: getNpcDefs()[targetId]?.homeMap || 'room_302',
+              slotId: 'visitor',
+              activity: `${getNpcDefs()[targetId].name}에게 배려 방문`,
+              targetId
+            };
+            autonomousCount += 1;
+            pushEventLog(st, `[배려] ${getNpcDefs()[actorId].name}이(가) ${getNpcDefs()[targetId].name}을(를) 찾아가 조심스레 교류를 시도했다.`);
+            resolvedLog.push({ type: 'CARE_SOCIAL', actorId, targetId });
+            continue;
+          }
+        }
+
+        // [지성]
+        const intel = rule.traits?.INTELLECT;
+        if (intel && intel.activeStates.includes(rec.state) && (st.day - (rec.lastLethalDay ?? -99)) >= 3) {
+          const victimId = findLowestAffinityPeer(fsm, actorId);
+          const aff = victimId ? (fsm.affinity[actorId]?.[victimId] ?? 0) : 0;
+          if (victimId && !attackedThisNight.has(victimId) && rec.params.corruption >= 80 && aff <= -60 && rng() < intel.escalateChance) {
+            applyEffectAtoms(st, { npcId: actorId, targetId: victimId, effects: intel.effects, rng });
+            attackedThisNight.add(victimId);
+            rec.lastAutonomousDay = st.day;
+            autonomousCount += 1;
+            resolvedLog.push({ type: 'AUTONOMOUS_LETHAL', actorId, targetId: victimId });
+            continue;
+          }
+        }
+
+        // 중립 보조(세라)
+        if (rule.isNeutralHelper && !isCorruptedState(rec.state) && (st.day - (rec.lastAutonomousDay ?? -99)) >= 3) {
+          const corruptGuest = activeActorIds.find((gid) => gid !== actorId && !attackedThisNight.has(gid) && isActiveLiving(fsm.npcs[gid]) && isCorruptedState(fsm.npcs[gid].state));
+          if (corruptGuest) {
+            dispatchFsmEvent(st, { npcId: corruptGuest, eventId: EV.RECEIVED_NPC_GIFT, actorId, rng });
+            rec.lastAutonomousDay = st.day;
+            autonomousCount += 1;
+            resolvedLog.push({ type: 'NEUTRAL_CHECKIN', actorId, targetId: corruptGuest });
+            continue;
+          }
+        }
+
+        // 적대 상대 취향 캐내기
+        if (!rule.isNeutralHelper && (st.day - (rec.lastAutonomousDay ?? -99)) >= 2) {
+          const hostileId = findLowestAffinityPeer(fsm, actorId);
+          const aff = hostileId ? (fsm.affinity[actorId]?.[hostileId] ?? 0) : 0;
+          if (hostileId && aff <= TH.affinityLow && !rec.knownTastes?.includes(hostileId)) {
+            applyEffectAtoms(st, { npcId: actorId, targetId: hostileId, effects: [{ op: 'unlockTasteOf' }], rng });
+            rec.lastAutonomousDay = st.day;
+            rec.nextPlacement = {
+              mapId: 'hotel_3f',
+              slotId: 'corridor_a',
+              activity: `${getNpcDefs()[hostileId].room} 동향 관찰`,
+              targetId: hostileId
+            };
+            autonomousCount += 1;
+            resolvedLog.push({ type: 'PROBE_TASTE', actorId, targetId: hostileId });
+          }
+        }
+      }
+
+      // P2 재평가
+      for (const actorId of activeActorIds) {
+        const endId = checkAndResolveEndings(st, actorId, rng);
+        if (endId) resolvedLog.push({ type: 'ENDING', actorId, endId });
+      }
+      return resolvedLog;
+    }
+
+    function advanceToNextDay(st, rng = Math.random) {
+      const S = getStates();
+      const P = getPhases();
+      const expired = [];
+      st.activeQuests = st.activeQuests.filter((q) => {
+        if (q.status === 'active' && st.day - q.acceptedDay >= 2) {
+          q.status = 'expired';
+          expired.push(q);
+          return false;
+        }
+        return q.status === 'active';
+      });
+
+      const prevDead = new Set(Object.values(st.fsm.npcs).filter((n) => n.state === S.DEAD || n.state === S.VANISHED).map((n) => n.id));
+      st.day += 1;
+      st.phase = P.DAWN;
+      st.exploredToday = false;
+      st.collectedSpotsToday = [];
+      st.player.hp = Math.min(st.player.maxHp, st.player.hp + 25);
+      st.player.san = Math.min(st.player.maxSan, st.player.san + 20);
+
+      applyDailyTick(st.fsm, {
+        nextDay: st.day,
+        unlockedB2: st.unlockedFloors.includes('backroom_b2'),
+        unlockedB3: st.unlockedFloors.includes('backroom_b3'),
+        expiredQuests: expired
+      });
+
+      for (const n of Object.values(st.fsm.npcs)) {
+        if ((n.state === S.DEAD || n.state === S.VANISHED) && !prevDead.has(n.id)) {
+          handleHolderDeathCardkey(st, n.id);
+        }
+      }
+
+      const nightEvents = resolveNightBehaviorTick(st, { rng });
+      assignPhasePlacements(st, P.DAWN, rng);
+      refreshDailyOffers(st);
+      return { expired, nightEvents };
+    }
+
+    // =========================================================================
+    // === 5. 공간 정의 & 상호작용 핸들러 ===
+    // =========================================================================
+    function getNpcsAtMap(mapId) {
+      ensureNpcLocations(state);
+      const list = [];
+      for (const [id, def] of Object.entries(getNpcDefs())) {
+        const rec = state.fsm.npcs[id];
+        const loc = state.npcLocations[id];
+        if (!rec || !loc || loc.mapId !== mapId) continue;
+        if (!isActiveLiving(rec) || rec.goalOutcome === 'VANISHED') continue;
+        list.push({ id, def, rec, loc });
+      }
+      return list;
+    }
+
+    function getContextualDialogue(npcId) {
+      const rec = state.fsm.npcs[npcId];
+      const loc = state.npcLocations[npcId];
+      const cd = GAME_DATA.contextualDialogues || {};
+      if (!rec || !loc) return null;
+
+      const isCorrupt = isCorruptedState(rec.state);
+      const rayToMia = state.fsm.affinity?.guest_302?.guest_303 ?? -18;
+      const miaToRay = state.fsm.affinity?.guest_303?.guest_302 ?? -15;
+      const miaInRayRoom = state.npcLocations?.guest_303?.mapId === 'room_302' && isActiveLiving(state.fsm.npcs?.guest_303);
+      const rayInMiaRoom = state.npcLocations?.guest_302?.mapId === 'room_303' && isActiveLiving(state.fsm.npcs?.guest_302);
+
+      if (npcId === 'guest_303' && cd.guest_303) {
+        const c = cd.guest_303;
+        if (loc.mapId === 'room_302') {
+          if (isCorrupt) return c.in_room_302_corrupt;
+          if (rayToMia >= -5) return c.in_room_302_warm;
+          return c.in_room_302_default;
+        }
+        if (loc.mapId.startsWith('b1_')) return isCorrupt ? c.in_b1_corrupt : c.in_b1_default;
+        if (loc.mapId === 'lobby') return c.in_lobby;
+        if ((rec.sabotagedCount || 0) > 0) return isCorrupt ? c.sabotaged_corrupt : c.sabotaged_default;
+        if (rayToMia > -15 && miaToRay > -12 && state.day >= 2 && !isCorrupt) return c.reconciled_at_home;
+      }
+
+      if (npcId === 'guest_302' && cd.guest_302) {
+        const c = cd.guest_302;
+        if (miaInRayRoom && loc.mapId === 'room_302') {
+          if (rayToMia <= -30 || isCorrupt) return c.with_mia_in_302_hostile;
+          if (rayToMia >= -5) return c.with_mia_in_302_warm;
+          return c.with_mia_in_302_default;
+        }
+        if (loc.mapId === 'hotel_3f') return c.in_hotel_3f;
+        if (rayInMiaRoom && loc.mapId === 'room_303') return c.in_room_303;
+        if ((rec.sabotagedCount || 0) > 0) return c.sabotaged;
+      }
+
+      if (npcId === 'staff_front' && loc.mapId !== 'lobby' && cd.staff_front?.visiting_guest) {
+        const hostName = loc.targetId ? (getNpcDefs()[loc.targetId]?.name || '투숙객') : '투숙객';
+        return {
+          greeting: fmt(cd.staff_front.visiting_guest.greeting, { hostName }),
+          followup: cd.staff_front.visiting_guest.followup
+        };
+      }
+      return null;
+    }
+
+    function moveToLocation(targetMapId, { silent = false } = {}) {
+      activeDialogue = null;
+      state.currentMap = targetMapId;
+
+      // B3 심층 이동 시 정신력 소모 반영
+      if (targetMapId === 'b3_corridor') {
+        state.player.san = Math.max(10, state.player.san - 6);
+      }
+
+      // B2 위험 구역 이동 시 검은 토끼 조우 판정 (안전구역 b2_lift 제외)
+      if (targetMapId.startsWith('b2_') && targetMapId !== 'b2_lift') {
+        const cfg = GAME_DATA.b2Config;
+        if (Math.random() < (cfg.devilEncounterChance ?? 0.35)) {
+          state.player.hp = Math.max(10, state.player.hp - cfg.devilDamageHp);
+          state.player.san = Math.max(5, state.player.san - cfg.devilDamageSan);
+          appendLog('danger', msg('devilContact', { hp: cfg.devilDamageHp, san: cfg.devilDamageSan }));
+          if (state.player.hp <= 15 || state.player.san <= 10) {
+            appendLog('danger', msg('devilEmergencyReturn'));
+            state.phase = getPhases().EVENING;
+            state.exploredToday = true;
+            state.player.hp = Math.max(35, state.player.hp);
+            state.player.san = Math.max(35, state.player.san);
+            assignPhasePlacements(state, getPhases().EVENING);
+            state.currentMap = 'room_404';
+          }
+        }
+      }
+
+      saveGameState(state);
+      if (!silent) logCurrentLocation();
+      renderAll();
+    }
+
+    function travelByElevator(targetId) {
+      const P = getPhases();
+      const goingToBackroom = targetId === 'b1_hub';
+      const comingFromBackroom = state.currentMap.startsWith('b1_') || state.currentMap.startsWith('b2_') || state.currentMap.startsWith('b3_');
+
+      if (goingToBackroom && state.phase === P.DAWN) {
+        state.phase = P.EXPLORE;
+        resetExpedition(state);
+        assignPhasePlacements(state, P.EXPLORE);
+        appendLog('system', msg('enterB1Toast'));
+      } else if (!goingToBackroom && comingFromBackroom && state.phase === P.EXPLORE) {
+        state.phase = P.EVENING;
+        state.exploredToday = true;
+        assignPhasePlacements(state, P.EVENING);
+        appendLog('system', msg('returnHotelToast'));
+      }
+      moveToLocation(targetId);
+    }
+
+    function openElevatorMenu() {
+      const P = getPhases();
+      const inBackroom = state.currentMap.startsWith('b1_') || state.currentMap.startsWith('b2_') || state.currentMap.startsWith('b3_');
+      const choices = [];
+
+      for (const fl of GAME_DATA.hotelFloorList) {
+        const isCur = state.currentMap === fl.id;
+        choices.push({
+          label: `${fl.name} (${fl.sub})${inBackroom ? ' [귀환 → 저녁]' : (isCur ? ' [현재 층]' : '')}`,
+          cls: 'move',
+          disabled: isCur,
+          onSelect: () => travelByElevator(fl.id)
+        });
+      }
+
+      if (!inBackroom) {
+        const canEnterB1 = state.phase !== P.EVENING;
+        choices.push({
+          label: canEnterB1
+            ? 'B1 · 노란 형광등 백룸 (지하 탐사 시작)'
+            : 'B1 · 오늘 탐사 완료 (404호 취침 후 내일 개방)',
+          cls: 'primary',
+          disabled: !canEnterB1,
+          onSelect: () => travelByElevator('b1_hub')
+        });
+      }
+
+      choices.push({ label: '엘리베이터에서 나온다', onSelect: () => { activeDialogue = null; renderAll(); } });
+      activeDialogue = { title: inBackroom ? '지상 복귀 엘리베이터 — 층 선택' : '호텔 엘리베이터 — 층 선택', choices };
+      renderAll();
+    }
+
+    function openStairsMenu() {
+      const choices = GAME_DATA.hotelFloorList.map((fl) => ({
+        label: `계단 이동 → ${fl.name}${state.currentMap === fl.id ? ' [현재 층]' : ''}`,
+        cls: 'move',
+        disabled: state.currentMap === fl.id,
+        onSelect: () => {
+          appendLog('narration', `어두운 나선형 비상계단을 따라 ${fl.name}(으)로 이동했다.`);
+          moveToLocation(fl.id);
+        }
+      }));
+      choices.push({ label: '계단에서 나온다', onSelect: () => { activeDialogue = null; renderAll(); } });
+      activeDialogue = { title: '나선형 비상계단 (지하 방향은 철문 봉쇄)', choices };
+      renderAll();
+    }
+
+    function useAlmondWaterQuick() {
+      const IT = getItemTypes();
+      const entry = state.inventory.find((it) => it.itemId === 'almond_can')
+        || state.inventory.find((it) => getItems()[it.itemId]?.type === IT.SUPPLY);
+      if (!entry) {
+        appendLog('system', msg('almondEmpty'));
+        return;
+      }
+      removeInventoryUid(state, entry.uid);
+      const item = getItems()[entry.itemId];
+      const healHp = item?.healHp || 20;
+      const healSan = item?.healSan || 25;
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + healHp);
+      state.player.san = Math.min(state.player.maxSan, state.player.san + healSan);
+      saveGameState(state);
+      const remain = state.inventory.filter((it) => it.itemId === 'almond_can').length;
+      appendLog('system', msg('almondDrink', { itemName: item?.name || '아몬드 워터', healHp, healSan, remain }));
+      renderAll();
+    }
+
+    function handleRestAtBed() {
+      if (state.phase === getPhases().DAWN) {
+        msg('bedBlockedDawn').forEach((line) => appendLog('narration', line));
+        return;
+      }
+      appendLog('narration', msg('bedConfirm'));
+      activeDialogue = {
+        title: '404호 침대 — 휴식',
+        choices: [
+          {
+            label: '휴식하고 다음 날 새벽으로 진행',
+            cls: 'primary',
+            onSelect: () => sleepToNextDay()
+          },
+          {
+            label: '아직 할 일이 남아 있다',
+            onSelect: () => { activeDialogue = null; renderAll(); }
+          }
+        ]
+      };
+      renderAll();
+    }
+
+    function sleepToNextDay() {
+      const S = getStates();
+      const prevDeaths = Object.values(state.fsm.npcs).filter((n) => n.state === S.DEAD || n.state === S.VANISHED).length;
+      const { nightEvents } = advanceToNextDay(state);
+      state.currentMap = 'room_404';
+      activeDialogue = null;
+      saveGameState(state);
+
+      appendLog('narration', msg('dawnGreeting', { day: state.day }));
+      if (nightEvents.length > 0) {
+        appendLog('system', `간밤 자율 정산 이벤트 ${nightEvents.length}건 발생 — [FSM 모니터]에서 상세 확인 가능`);
+      }
+
+      if (state.worldFlags.activeCurtainCall && !state.worldFlags.curtainCallDismissed) {
+        renderAll();
+        openCurtainCall(state.worldFlags.activeCurtainCall);
+        return;
+      }
+
+      const newDeaths = Object.values(state.fsm.npcs).filter((n) => n.state === S.DEAD || n.state === S.VANISHED).length;
+      if (newDeaths > prevDeaths) appendLog('danger', msg('dawnNewDeath'));
+      else if (state.day === 30) appendLog('narration', msg('dawnDay30'));
+
+      logCurrentLocation();
+      renderAll();
+    }
+
+    function openNpcDialogue(npcId) {
+      const def = getNpcDefs()[npcId];
+      const rec = state.fsm.npcs[npcId];
+      if (!def || !isActiveLiving(rec)) return;
+
+      const lines = def.dialogues[rec.state] || def.dialogues.CALM;
+      const ctxDial = getContextualDialogue(npcId);
+      const greeting = ctxDial ? ctxDial.greeting : lines[(state.day + rec.helpedCount) % lines.length];
+      const speaker = `${def.name} (${def.room} · ${getStateLabels()[rec.state]})`;
+      const rule = getCharacterFsmRule(npcId);
+
+      appendLog('dialogue', greeting, speaker);
+
+      const choices = [];
+
+      // 0-A. B2 카드키 양도
+      if (canTransferB2Cardkey(state, npcId)) {
+        choices.push({
+          label: `${def.name}에게 「B2 승강기 인증 카드키」를 건네받는다`,
+          cls: 'good',
+          onSelect: () => {
+            state.worldFlags.b2KeycardGiven = true;
+            rec.vulnerabilityDisclosed = true;
+            addItemToInventory(state, 'b2_keycard');
+            saveGameState(state);
+            appendLog('dialogue', msg('cardkeyHandoverLine', { vulnLabel: rule.vulnerability?.label || '개인 소지품' }), speaker);
+            appendLog('system', '「B2 승강기 인증 카드키」를 양도받았습니다!');
+            activeDialogue = null;
+            renderAll();
+          }
+        });
+      }
+
+      // 0-B. 타락 미아의 이중 태도 보급품
+      if (npcId === 'guest_303' && isCorruptedState(rec.state) && rec.suppliedPlayerDay !== state.day) {
+        choices.push({
+          label: '미아가 조용히 내미는 보급품을 받는다',
+          cls: 'good',
+          onSelect: () => {
+            rec.suppliedPlayerDay = state.day;
+            addItemToInventory(state, 'almond_can');
+            saveGameState(state);
+            appendLog('dialogue', msg('miaCorruptSupplyLine'), speaker);
+            appendLog('system', '미아에게서 「아몬드 워터 캔」을 받았습니다.');
+            activeDialogue = null;
+            renderAll();
+          }
+        });
+      }
+
+      // 1. 의뢰 수주 (단일 의뢰 덮어쓰기)
+      const offer = state.dailyOffers[npcId];
+      const currentQuest = getActiveQuest(state);
+      if (offer) {
+        const overwriteHint = currentQuest ? ' [기존 의뢰 덮어쓰기]' : '';
+        choices.push({
+          label: `의뢰 듣기: 「${offer.title}」${overwriteHint}`,
+          cls: 'primary',
+          onSelect: () => {
+            appendLog('dialogue', offer.offerLine, speaker);
+            const acceptLabel = currentQuest
+              ? `의뢰를 수락한다 (${getNpcDefs()[currentQuest.issuerId].name}의 「${currentQuest.title}」 덮어쓰기)`
+              : '의뢰를 수락한다';
+            activeDialogue = {
+              title: `${def.name}의 의뢰 — 「${offer.title}」`,
+              choices: [
+                {
+                  label: acceptLabel,
+                  cls: 'primary',
+                  onSelect: () => {
+                    const res = acceptQuestFromNpc(state, npcId);
+                    saveGameState(state);
+                    appendLog('dialogue', msg('questAcceptLine'), speaker);
+                    if (res?.replaced) appendLog('system', `의뢰 교체: 「${res.replaced.title}」 → 「${offer.title}」`);
+                    else appendLog('system', `의뢰 수주: 「${offer.title}」`);
+                    activeDialogue = null;
+                    renderAll();
+                  }
+                },
+                {
+                  label: '지금은 보류한다',
+                  onSelect: () => {
+                    appendLog('dialogue', msg('questDeferLine'), speaker);
+                    activeDialogue = null;
+                    renderAll();
+                  }
+                }
+              ]
+            };
+            renderAll();
+          }
+        });
+      }
+
+      // 2. 완료 가능한 스팟 조사 보고
+      const readyInspect = state.activeQuests.find((q) => q.issuerId === npcId && q.status === 'active' && q.kind === 'inspect' && q.inspected);
+      if (readyInspect) {
+        choices.push({
+          label: `조사 결과 보고하기: 「${readyInspect.title}」`,
+          cls: 'good',
+          onSelect: () => {
+            const res = applyInspectReport(state.fsm, { activeQuest: readyInspect, day: state.day });
+            state.activeQuests = state.activeQuests.filter((q) => q.uid !== readyInspect.uid);
+            state.completedQuests.push(readyInspect);
+            saveGameState(state);
+            appendLog('dialogue', msg('inspectReportLine'), speaker);
+            appendLog('system', res.summary);
+            activeDialogue = null;
+            renderAll();
+          }
+        });
+      }
+
+      // 3. 회수품(RELIC) 건네기
+      const IT = getItemTypes();
+      const relics = state.inventory.filter((it) => getItems()[it.itemId]?.type === IT.RELIC);
+      if (relics.length > 0) {
+        choices.push({
+          label: `지하 회수품 건네기 (${relics.length}개 보유)`,
+          onSelect: () => openItemGiveChoices(npcId, speaker, relics)
+        });
+      }
+
+      // 4. 일상 대화
+      choices.push({
+        label: '조금 더 이야기를 나눈다',
+        onSelect: () => {
+          if (!rec.talkedToday) {
+            rec.talkedToday = true;
+            adjustParam(rec, 'trust', 1);
+            evaluateNpcState(state.fsm, npcId, state.day);
+            saveGameState(state);
+          }
+          const altLine = ctxDial ? ctxDial.followup : lines[(state.day + rec.helpedCount + 1) % lines.length];
+          appendLog('dialogue', altLine, speaker);
+          activeDialogue = null;
+          renderAll();
+        }
+      });
+
+      choices.push({ label: '대화를 마친다', onSelect: () => { activeDialogue = null; renderAll(); } });
+      activeDialogue = { title: `${speaker}와(과) 대화`, choices };
+      renderAll();
+    }
+
+    function openItemGiveChoices(recipientId, speaker, relics) {
+      const choices = relics.map((invEntry) => {
+        const item = getItems()[invEntry.itemId];
+        const matchingQuest = state.activeQuests.find((q) => q.status === 'active' && q.itemId === invEntry.itemId);
+        let note = '';
+        let warn = false;
+
+        if (matchingQuest) {
+          if (matchingQuest.issuerId === recipientId) note = ' [의뢰 완수]';
+          else {
+            note = ` [${getNpcDefs()[matchingQuest.issuerId].name}의 의뢰품을 대신 전달!]`;
+            warn = true;
+          }
+        } else if (recipientId === 'heroine') {
+          note = item.category.includes('corrupt') ? ' [기묘한 향기]' : ' [회복 도움]';
+        }
+
+        return {
+          label: `「${item.name}」 건네기${note}`,
+          cls: warn ? 'warn' : 'primary',
+          onSelect: () => {
+            removeInventoryUid(state, invEntry.uid);
+            const res = applyItemDelivery(state.fsm, {
+              itemId: invEntry.itemId,
+              recipientId,
+              activeQuest: matchingQuest || null,
+              day: state.day
+            });
+            if (matchingQuest) {
+              state.activeQuests = state.activeQuests.filter((q) => q.uid !== matchingQuest.uid);
+              state.completedQuests.push(matchingQuest);
+            }
+            if (res.materialRewardItemId) {
+              addItemToInventory(state, res.materialRewardItemId);
+            }
+            saveGameState(state);
+
+            const reaction = res.materialRewardItemId
+              ? msg('deliverReactionMaterialReward')
+              : recipientId === 'heroine'
+                ? (item.category.includes('corrupt') ? msg('deliverReactionHeroineCorrupt') : msg('deliverReactionHeroineSafe'))
+                : (warn ? msg('deliverReactionBetray') : msg('deliverReactionNormal'));
+
+            appendLog('dialogue', reaction, speaker);
+            appendLog('system', res.summary);
+            activeDialogue = null;
+            renderAll();
+          }
+        };
+      });
+
+      choices.push({ label: '건네지 않고 돌아간다', onSelect: () => { activeDialogue = null; renderAll(); } });
+      activeDialogue = { title: `${getNpcDefs()[recipientId].name}에게 건넬 물품 선택`, choices };
+      renderAll();
+    }
+
+    // B1 스폰/배전함/스팟 헬퍼
+    function getB1ActiveObjectsInSubZone(subZone) {
+      const cfg = GAME_DATA.b1Config;
+      const exp = state.expedition;
+      const actions = [];
+
+      // 1) 배전함
+      for (const br of cfg.breakers) {
+        if (br.subZone !== subZone) continue;
+        const on = Boolean(exp.b1Switches[br.key]);
+        actions.push({
+          label: on ? `[완료] ${br.name} 가동됨` : `${br.name} 스위치 올리기`,
+          cls: on ? '' : 'primary',
+          disabled: on,
+          onSelect: () => {
+            exp.b1Switches[br.key] = true;
+            const count = Object.values(exp.b1Switches).filter(Boolean).length;
+            if (count >= 3) {
+              exp.b1DoorOpen = true;
+              appendLog('system', msg('breakerAllOpen', { name: br.name, count }));
+            } else {
+              appendLog('system', msg('breakerFlip', { name: br.name, count }));
+            }
+            saveGameState(state);
+            renderAll();
+          }
+        });
+      }
+
+      // 2) 아몬드 워터 55% 스폰 (탐사 시드 캐싱)
+      const supplyKey = 'b1_almond_today';
+      if (!exp.spawnCache) exp.spawnCache = {};
+      if (exp.spawnCache.b1_almond_present === undefined) {
+        exp.spawnCache.b1_almond_present = Math.random() < (cfg.almondSpawnChance ?? 0.55);
+      }
+      if (exp.spawnCache.b1_almond_present && !state.collectedSpotsToday.includes(supplyKey)) {
+        const poolIdxs = cfg.itemSpawnPools.b1_supply;
+        const candIdx = poolIdxs[getExpeditionSpawnIndex(state, 'b1_supply', poolIdxs.length)];
+        const cand = cfg.itemCandidates[candIdx];
+        if (cand && cand.subZone === subZone) {
+          actions.push({
+            label: `「아몬드 워터 캔」 줍기 (${cand.zone})`,
+            cls: 'good',
+            onSelect: () => {
+              state.collectedSpotsToday.push(supplyKey);
+              addItemToInventory(state, 'almond_can');
+              saveGameState(state);
+              appendLog('system', msg('pickupSupply', { itemName: getItems().almond_can.name }));
+              renderAll();
+            }
+          });
+        }
+      }
+
+      // 3) 진행 중 B1 의뢰 아이템/스팟
+      for (const q of state.activeQuests) {
+        if (q.status !== 'active' || q.targetFloor !== 'backroom_b1') continue;
+        if (q.kind === 'retrieve') {
+          const spotKey = `backroom_b1_${q.spotId}_${q.uid}`;
+          if (state.collectedSpotsToday.includes(spotKey)) continue;
+          const poolIdxs = cfg.itemSpawnPools[q.spotId] || [0, 1, 2, 3, 4, 5];
+          const candIdx = poolIdxs[getExpeditionSpawnIndex(state, q.uid, poolIdxs.length)];
+          const cand = cfg.itemCandidates[candIdx];
+          if (cand && cand.subZone === subZone) {
+            const item = getItems()[q.itemId];
+            actions.push({
+              label: `의뢰 물품 회수: 「${item?.name || q.itemId}」 (${cand.zone})`,
+              cls: 'primary',
+              onSelect: () => {
+                state.collectedSpotsToday.push(spotKey);
+                addItemToInventory(state, q.itemId);
+                saveGameState(state);
+                appendLog('narration', msg('pickupQuestItem', {
+                  itemName: item?.name || q.itemId,
+                  issuerName: getNpcDefs()[q.issuerId].name
+                }));
+                renderAll();
+              }
+            });
+          }
+        } else if (q.kind === 'inspect' && !q.inspected) {
+          const sp = cfg.inspectSpots[q.spotId] || { subZone: 'b1_east', label: q.title };
+          if (sp.subZone === subZone) {
+            actions.push({
+              label: `의뢰 스팟 조사: ${q.title} (${sp.label})`,
+              cls: 'primary',
+              onSelect: () => {
+                q.inspected = true;
+                saveGameState(state);
+                appendLog('narration', msg('inspectQuestSpot', {
+                  questTitle: q.title,
+                  issuerName: getNpcDefs()[q.issuerId].name,
+                  issuerRoom: getNpcDefs()[q.issuerId].room
+                }));
+                renderAll();
+              }
+            });
+          }
+        }
+      }
+
+      return actions;
+    }
+
+    function getB2ActiveObjectsInSubZone(subZone) {
+      const exp = state.expedition;
+      const actions = [];
+
+      if (subZone === 'b2_west' || subZone === 'b2_east') {
+        const key = subZone === 'b2_west' ? 'a' : 'b';
+        const name = key === 'a' ? '서쪽 배관 밸브' : '동쪽 배관 밸브';
+        const done = Boolean(exp.b2Valves[key]);
+        actions.push({
+          label: done ? `[완료] ${name} 잠김` : `${name} 조작`,
+          cls: done ? '' : 'primary',
+          disabled: done,
+          onSelect: () => {
+            exp.b2Valves[key] = true;
+            saveGameState(state);
+            if (exp.b2Valves.a && exp.b2Valves.b) appendLog('narration', msg('b2ValveBoth', { name }));
+            else appendLog('narration', msg('b2ValveOne', { name }));
+            renderAll();
+          }
+        });
+      }
+
+      if (subZone === 'b2_red' && exp.b2Valves.a && exp.b2Valves.b && !hasItem(state, 'breaker_fuse_b2') && !exp.b3Unlocked) {
+        actions.push({
+          label: '「고압 승강기 퓨즈」 회수',
+          cls: 'good',
+          onSelect: () => {
+            addItemToInventory(state, 'breaker_fuse_b2');
+            saveGameState(state);
+            const it = getItems().breaker_fuse_b2;
+            appendLog('system', msg('pickupKeyItem', { itemName: it.name, itemDesc: it.desc }));
+            renderAll();
+          }
+        });
+      }
+
+      if (subZone === 'b2_lift') {
+        actions.push({
+          label: 'B3 심층 하강 장치 (고압 퓨즈 필요)',
+          cls: 'warn',
+          onSelect: () => {
+            if (exp.b3Unlocked || hasItem(state, 'breaker_fuse_b2')) {
+              exp.b3Unlocked = true;
+              removeItemById(state, 'breaker_fuse_b2');
+              if (!state.unlockedFloors.includes('backroom_b3')) state.unlockedFloors.push('backroom_b3');
+              saveGameState(state);
+              appendLog('system', msg('b3Enter'));
+              moveToLocation('b3_corridor');
+            } else {
+              appendLog('narration', msg('b3NeedFuse'));
+            }
+          }
+        });
+      }
+
+      for (const q of state.activeQuests) {
+        if (q.status !== 'active' || q.targetFloor !== 'backroom_b2') continue;
+        const spotZone = GAME_DATA.b2Config.inspectAndItemSpots[q.spotId] || 'b2_west';
+        if (spotZone !== subZone) continue;
+
+        if (q.kind === 'retrieve') {
+          const spotKey = `backroom_b2_${q.spotId}_${q.uid}`;
+          if (state.collectedSpotsToday.includes(spotKey)) continue;
+          const item = getItems()[q.itemId];
+          actions.push({
+            label: `의뢰 물품 회수: 「${item?.name || q.itemId}」`,
+            cls: 'primary',
+            onSelect: () => {
+              state.collectedSpotsToday.push(spotKey);
+              addItemToInventory(state, q.itemId);
+              saveGameState(state);
+              appendLog('narration', msg('pickupQuestItem', {
+                itemName: item?.name || q.itemId,
+                issuerName: getNpcDefs()[q.issuerId].name
+              }));
+              renderAll();
+            }
+          });
+        } else if (q.kind === 'inspect' && !q.inspected) {
+          actions.push({
+            label: `의뢰 스팟 조사: ${q.title}`,
+            cls: 'primary',
+            onSelect: () => {
+              q.inspected = true;
+              saveGameState(state);
+              appendLog('narration', msg('inspectQuestSpot', {
+                questTitle: q.title,
+                issuerName: getNpcDefs()[q.issuerId].name,
+                issuerRoom: getNpcDefs()[q.issuerId].room
+              }));
+              renderAll();
+            }
+          });
+        }
+      }
+
+      return actions;
+    }
+
+    // =========================================================================
+    // === 6. UI 렌더링 & 이벤트 바인딩 ===
+    // =========================================================================
+    let currentTurnGroup = null;
+    let turnSeq = 0;
+
+    // 새 조작/행동이 시작될 때 호출 -> 다음 로그는 상단에 [최신] 블록으로 출력됨!
+    function beginLogTurn() {
+      currentTurnGroup = null;
+    }
+
+    function ensureTopTurnGroup() {
+      const panel = document.getElementById('log-panel');
+      if (currentTurnGroup && currentTurnGroup.parentNode === panel) {
+        return currentTurnGroup;
+      }
+
+      // 기존 [최신] 블록들을 과거 톤('기록 #N')으로 전환
+      for (const ch of Array.from(panel.children)) {
+        if (ch.classList && ch.classList.contains('log-turn')) {
+          ch.classList.remove('latest');
+          ch.classList.add('past');
+          const b = ch.querySelector ? ch.querySelector('.turn-badge') : null;
+          if (b && b.textContent.startsWith('최신')) {
+            b.textContent = b.textContent.replace('최신', '기록');
+          }
+        }
+      }
+
+      turnSeq += 1;
+      const group = document.createElement('div');
+      group.className = 'log-turn latest';
+
+      const head = document.createElement('div');
+      head.className = 'turn-head';
+      const dayLbl = state ? `DAY ${state.day} · ${getPhaseLabels()[state.phase]}` : 'INIT';
+      head.innerHTML = `<span class="turn-badge">최신 #${turnSeq}</span><span>${escapeHtml(dayLbl)}</span>`;
+      group.appendChild(head);
+
+      if (typeof panel.insertBefore === 'function' && panel.firstChild) {
+        panel.insertBefore(group, panel.firstChild);
+      } else {
+        panel.appendChild(group);
+      }
+      while (panel.children.length > 40) {
+        panel.removeChild(panel.children[panel.children.length - 1]);
+      }
+      currentTurnGroup = group;
+      panel.scrollTop = 0;
+      return group;
+    }
+
+    function appendLog(type, text, speaker = null) {
+      const panel = document.getElementById('log-panel');
+      const group = ensureTopTurnGroup();
+      const div = document.createElement('div');
+      div.className = `log-entry log-${type}`;
+      if (type === 'dialogue' && speaker) {
+        div.innerHTML = `<div class="log-speaker">${escapeHtml(speaker)}</div><div>${escapeHtml(text)}</div>`;
+      } else {
+        div.textContent = text;
+      }
+      group.appendChild(div);
+      panel.scrollTop = 0;
+    }
+
+    function logCurrentLocation() {
+      const loc = GAME_DATA.locations[state.currentMap];
+      if (!loc) return;
+      const panel = document.getElementById('log-panel');
+      const group = ensureTopTurnGroup();
+      const present = getNpcsAtMap(state.currentMap);
+      const presentNames = present.map((p) => `${p.def.name}(${getStateLabels()[p.rec.state]})`).join(', ');
+
+      const div = document.createElement('div');
+      div.className = 'log-entry log-location';
+      div.innerHTML = `
+        <div class="log-location-title">${escapeHtml(loc.name)}</div>
+        <div>${escapeHtml(loc.desc)}</div>
+        <div class="log-location-meta">${present.length > 0 ? `현재 이곳에 있는 인물: ${escapeHtml(presentNames)}` : '현재 이곳에는 다른 인물이 보이지 않는다.'}</div>
+      `;
+      group.appendChild(div);
+      panel.scrollTop = 0;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderTopBar() {
+      const loc = GAME_DATA.locations[state.currentMap];
+      document.getElementById('hud-day').textContent = `DAY ${state.day} · ${getPhaseLabels()[state.phase]}`;
+      document.getElementById('hud-loc').textContent = loc ? loc.name : state.currentMap;
+      document.getElementById('hud-hp').textContent = `HP ${Math.round(state.player.hp)}`;
+      document.getElementById('hud-san').textContent = `SAN ${Math.round(state.player.san)}`;
+      const almondCnt = state.inventory.filter((it) => it.itemId === 'almond_can').length;
+      document.getElementById('btn-almond').textContent = `아몬드 워터 (${almondCnt})`;
+    }
+
+    function renderActionPanel() {
+      const panel = document.getElementById('action-panel');
+      panel.innerHTML = '';
+
+      // 대화 / 선택지 모드
+      if (activeDialogue) {
+        const lbl = document.createElement('div');
+        lbl.className = 'action-section-label';
+        lbl.textContent = activeDialogue.title || '선택지';
+        panel.appendChild(lbl);
+
+        const list = document.createElement('div');
+        list.className = 'btn-list';
+        activeDialogue.choices.forEach((ch) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `act-btn ${ch.cls || ''}`;
+          btn.disabled = Boolean(ch.disabled);
+          btn.textContent = ch.label;
+          btn.addEventListener('click', () => {
+            beginLogTurn();
+            ch.onSelect();
+          });
+          list.appendChild(btn);
+        });
+        panel.appendChild(list);
+        return;
+      }
+
+      const loc = GAME_DATA.locations[state.currentMap];
+      if (!loc) return;
+
+      const interactActions = [];
+      const moveActions = [];
+
+      // 1) 현재 맵에 배치된 살아있는 NPC 대화 버튼
+      for (const { id, def, rec } of getNpcsAtMap(state.currentMap)) {
+        const isVisitor = loc.ownerNpcId && loc.ownerNpcId !== id;
+        const badge = isVisitor ? ' [방문 중]' : (state.dailyOffers[id] ? ' [의뢰 가능]' : '');
+        interactActions.push({
+          label: `${def.name} (${def.room})와 대화${badge}`,
+          cls: 'primary',
+          onSelect: () => openNpcDialogue(id)
+        });
+      }
+
+      // 2) 객실 전용 요소 (침대, 벽 포스터/메모, 사망 유품, 방해 흔적, 빈 방 안내)
+      if (loc.zone === 'room') {
+        if (loc.hasRestBed) {
+          interactActions.push({
+            label: '404호 침대에서 휴식 (다음 날 진행)',
+            cls: state.phase === getPhases().EVENING ? 'good' : '',
+            onSelect: () => handleRestAtBed()
+          });
+        }
+
+        if (loc.posterNote) {
+          interactActions.push({
+            label: '객실 벽면 메모 / 포스터 살펴보기',
+            onSelect: () => appendLog('narration', loc.posterNote)
+          });
+        }
+
+        if (loc.ownerNpcId) {
+          const ownerRec = state.fsm.npcs[loc.ownerNpcId];
+          const ownerDef = getNpcDefs()[loc.ownerNpcId];
+          const S = getStates();
+          if (ownerRec && (ownerRec.state === S.DEAD || ownerRec.state === S.VANISHED)) {
+            interactActions.push({
+              label: `${ownerDef.name}의 유품 / 흔적 조사`,
+              cls: 'warn',
+              onSelect: () => appendLog('narration', ownerDef.deadNote)
+            });
+          } else if (ownerRec && state.npcLocations[loc.ownerNpcId]?.mapId !== state.currentMap) {
+            interactActions.push({
+              label: '비어 있는 방 확인',
+              onSelect: () => appendLog('narration', msg('emptyRoomNote', { locationLabel: formatNpcLocationLabel(state, loc.ownerNpcId) }))
+            });
+          }
+          if (ownerRec && (ownerRec.sabotagedCount || 0) > 0) {
+            const rule = getCharacterFsmRule(loc.ownerNpcId);
+            interactActions.push({
+              label: '방 바닥의 훼손된 흔적 조사',
+              cls: 'warn',
+              onSelect: () => appendLog('danger', msg('sabotageTraceNote', { sabotageLog: rule.vulnerability?.sabotageLog || '훼손된 흔적이 보인다.' }))
+            });
+          }
+        }
+
+        moveActions.push({
+          label: `복도로 나가기 (${GAME_DATA.mapDisplayNames[loc.corridorMapId] || loc.corridorMapId})`,
+          cls: 'move',
+          onSelect: () => moveToLocation(loc.corridorMapId)
+        });
+      }
+
+      // 3) 호텔 복도 · 로비 · 야외
+      if (loc.zone === 'hotel') {
+        if (Array.isArray(loc.rooms)) {
+          for (const rm of loc.rooms) {
+            moveActions.push({
+              label: `${rm.label} 노크 후 진입`,
+              cls: 'move',
+              onSelect: () => {
+                appendLog('narration', msg('knockMsg', { roomNumber: rm.roomNumber }));
+                moveToLocation(rm.roomId);
+              }
+            });
+          }
+        }
+        if (loc.hasElevator) {
+          moveActions.push({ label: '엘리베이터 이용 (층 선택 / 지하 B1)', cls: 'move', onSelect: () => openElevatorMenu() });
+        }
+        if (loc.hasStairs) {
+          moveActions.push({ label: '비상계단 이용 (1F~7F)', cls: 'move', onSelect: () => openStairsMenu() });
+        }
+        if (loc.canGoOutdoor) {
+          moveActions.push({ label: '정문으로 야외 도로 나가기', cls: 'move', onSelect: () => moveToLocation('outdoor') });
+        }
+        if (loc.canReturnLobby) {
+          interactActions.push({
+            label: '횡단보도를 건너 바깥으로 걸어가 본다',
+            onSelect: () => {
+              state.worldFlags.outdoor_loop_seen = true;
+              saveGameState(state);
+              msg('outdoorLoopNarration').forEach((line) => appendLog('narration', line));
+            }
+          });
+          moveActions.push({ label: '호텔 1F 로비로 돌아가기', cls: 'move', onSelect: () => moveToLocation('lobby') });
+        }
+      }
+
+      // 4) 백룸 B1
+      if (loc.floorId === 'backroom_b1') {
+        interactActions.push(...getB1ActiveObjectsInSubZone(state.currentMap));
+        const swCount = Object.values(state.expedition.b1Switches).filter(Boolean).length;
+
+        if (state.currentMap === 'b1_hub') {
+          moveActions.push({ label: '동쪽 기둥 홀 · 미로 구역으로 이동', cls: 'move', onSelect: () => moveToLocation('b1_east') });
+          moveActions.push({ label: '남쪽 방-방 구역으로 이동', cls: 'move', onSelect: () => moveToLocation('b1_south') });
+          moveActions.push({
+            label: state.expedition.b1DoorOpen
+              ? '북쪽 방화벽 통과 → 고천장 통로(B2 승강기)'
+              : `북쪽 방화벽 [잠김 · 배전함 ${swCount}/3]`,
+            cls: state.expedition.b1DoorOpen ? 'good' : '',
+            onSelect: () => {
+              if (state.expedition.b1DoorOpen) moveToLocation('b1_north');
+              else appendLog('narration', msg('firewallClosed', { count: swCount }));
+            }
+          });
+          moveActions.push({ label: '지상 복귀 엘리베이터 (호텔 귀환 → 저녁)', cls: 'primary', onSelect: () => openElevatorMenu() });
+        } else if (state.currentMap === 'b1_east' || state.currentMap === 'b1_south') {
+          moveActions.push({ label: 'B1 중앙 허브로 돌아가기', cls: 'move', onSelect: () => moveToLocation('b1_hub') });
+        } else if (state.currentMap === 'b1_north') {
+          interactActions.push({
+            label: state.worldFlags.b2LiftAuthorized
+              ? 'B2 전용 승강기 탑승 (인증 완료 · 영구 개방)'
+              : (hasItem(state, 'b2_keycard')
+                ? 'B2 전용 승강기 카드키 최초 인증 후 하강'
+                : 'B2 전용 승강기 [카드키 필요]'),
+            cls: (state.worldFlags.b2LiftAuthorized || hasItem(state, 'b2_keycard')) ? 'good' : 'warn',
+            onSelect: () => {
+              if (state.worldFlags.b2LiftAuthorized) {
+                if (!state.unlockedFloors.includes('backroom_b2')) state.unlockedFloors.push('backroom_b2');
+                saveGameState(state);
+                appendLog('system', msg('b2Enter'));
+                moveToLocation('b2_lift');
+              } else if (hasItem(state, 'b2_keycard')) {
+                removeItemById(state, 'b2_keycard');
+                state.worldFlags.b2LiftAuthorized = true;
+                if (!state.unlockedFloors.includes('backroom_b2')) state.unlockedFloors.push('backroom_b2');
+                saveGameState(state);
+                appendLog('system', msg('b2Authorized'));
+                moveToLocation('b2_lift');
+              } else {
+                appendLog('narration', msg('b2NeedCardkey'));
+              }
+            }
+          });
+          moveActions.push({ label: 'B1 중앙 허브로 돌아가기', cls: 'move', onSelect: () => moveToLocation('b1_hub') });
+        }
+      }
+
+      // 5) 백룸 B2
+      if (loc.floorId === 'backroom_b2') {
+        interactActions.push(...getB2ActiveObjectsInSubZone(state.currentMap));
+        if (state.currentMap === 'b2_lift') {
+          moveActions.push({ label: '서쪽 타일 골방 · 밸브 구역으로 이동', cls: 'move', onSelect: () => moveToLocation('b2_west') });
+          moveActions.push({ label: '동쪽 배관실 · 밸브 구역으로 이동', cls: 'move', onSelect: () => moveToLocation('b2_east') });
+          moveActions.push({ label: '북쪽 붉은 비상등 구역으로 이동', cls: 'move', onSelect: () => moveToLocation('b2_red') });
+          moveActions.push({ label: '지상 복귀 엘리베이터 (호텔 귀환 → 저녁)', cls: 'primary', onSelect: () => openElevatorMenu() });
+        } else {
+          moveActions.push({ label: 'B2 복귀 승강기 안전구역으로 대피', cls: 'move', onSelect: () => moveToLocation('b2_lift') });
+          if (state.currentMap !== 'b2_red') moveActions.push({ label: '북쪽 붉은 비상등 구역으로 이동', cls: 'move', onSelect: () => moveToLocation('b2_red') });
+        }
+      }
+
+      // 6) 백룸 B3
+      if (loc.floorId === 'backroom_b3') {
+        interactActions.push({
+          label: '심층 제단의 오래된 숙박부 조사',
+          cls: 'primary',
+          onSelect: () => msg('b3Archive').forEach((line) => appendLog('narration', line))
+        });
+
+        for (const q of state.activeQuests) {
+          if (q.status !== 'active' || q.targetFloor !== 'backroom_b3' || q.kind !== 'retrieve') continue;
+          const spotKey = `backroom_b3_${q.spotId}_${q.uid}`;
+          if (state.collectedSpotsToday.includes(spotKey)) continue;
+          const item = getItems()[q.itemId];
+          interactActions.push({
+            label: `의뢰 물품 회수: 「${item?.name || q.itemId}」`,
+            cls: 'primary',
+            onSelect: () => {
+              state.collectedSpotsToday.push(spotKey);
+              addItemToInventory(state, q.itemId);
+              saveGameState(state);
+              appendLog('narration', msg('pickupQuestItem', {
+                itemName: item?.name || q.itemId,
+                issuerName: getNpcDefs()[q.issuerId].name
+              }));
+              renderAll();
+            }
+          });
+        }
+
+        moveActions.push({ label: '지상 복귀 엘리베이터 (호텔 귀환 → 저녁)', cls: 'primary', onSelect: () => openElevatorMenu() });
+      }
+
+      if (interactActions.length > 0) {
+        const lbl = document.createElement('div');
+        lbl.className = 'action-section-label';
+        lbl.textContent = '상호작용';
+        panel.appendChild(lbl);
+        const grid = document.createElement('div');
+        grid.className = 'btn-grid';
+        interactActions.forEach((a) => grid.appendChild(makeActionButton(a)));
+        panel.appendChild(grid);
+      }
+
+      if (moveActions.length > 0) {
+        const lbl = document.createElement('div');
+        lbl.className = 'action-section-label';
+        lbl.textContent = '이동';
+        panel.appendChild(lbl);
+        const grid = document.createElement('div');
+        grid.className = 'btn-grid';
+        moveActions.forEach((a) => grid.appendChild(makeActionButton(a)));
+        panel.appendChild(grid);
+      }
+    }
+
+    function makeActionButton(a) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `act-btn ${a.cls || ''}`;
+      btn.disabled = Boolean(a.disabled);
+      btn.textContent = a.label;
+      btn.addEventListener('click', () => {
+        beginLogTurn();
+        a.onSelect();
+      });
+      return btn;
+    }
+
+    function renderJournalModal() {
+      const body = document.getElementById('journal-body');
+      body.innerHTML = '';
+
+      if (journalTab === 'quests') {
+        const info = document.createElement('div');
+        info.className = 'card gold';
+        info.innerHTML = '<strong>단일 의뢰 규칙</strong> — 한 번에 1명의 의뢰만 보유 가능(다른 의뢰 수락 시 덮어쓰기). 지하 탐사를 다녀오기 전에는 대화나 의뢰 교체를 몇 번 해도 시간이 지나지 않습니다.';
+        body.appendChild(info);
+
+        if (state.activeQuests.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'card';
+          empty.textContent = FALLBACK_MESSAGES.noActiveQuest;
+          body.appendChild(empty);
+        } else {
+          state.activeQuests.forEach((q) => {
+            const issuer = getNpcDefs()[q.issuerId];
+            const floorName = q.targetFloor.replace('backroom_', '').toUpperCase();
+            const progress = q.kind === 'inspect'
+              ? (q.inspected ? '조사 완료 → 보고 가능' : `${floorName} 스팟 조사 필요`)
+              : (hasItem(state, q.itemId) ? '물품 보유 중 (누구에게나 전달 가능)' : `${floorName}에서 회수 필요`);
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+              <div class="card-head">
+                <span>${escapeHtml(q.title)}</span>
+                <span class="tag">지하 ${floorName}</span>
+              </div>
+              <div style="color:#b8cbe0;">의뢰자: ${escapeHtml(issuer.name)} (${escapeHtml(issuer.room)}) · ${escapeHtml(progress)}</div>
+              <div style="margin-top:4px; color:#d5e2f0;">${escapeHtml(q.desc)}</div>
+            `;
+            body.appendChild(card);
+          });
+        }
+        return;
+      }
+
+      if (journalTab === 'inventory') {
+        const IT = getItemTypes();
+        if (state.inventory.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'card';
+          empty.textContent = FALLBACK_MESSAGES.emptyBag;
+          body.appendChild(empty);
+          return;
+        }
+        state.inventory.forEach((entry) => {
+          const item = getItems()[entry.itemId];
+          if (!item) return;
+          const card = document.createElement('div');
+          card.className = `card${item.type === IT.KEY ? ' gold' : ''}`;
+          card.innerHTML = `
+            <div class="card-head">
+              <span>${escapeHtml(item.name)}</span>
+              <span class="tag">${item.type === IT.KEY ? '해금 키' : (item.type === IT.SUPPLY ? '회복 소모품' : (GAME_DATA.fsmConstants.questQuadrantLabels[item.category] || '유물'))}</span>
+            </div>
+            <div style="color:#c8d6e6;">${escapeHtml(item.desc)}</div>
+          `;
+          if (item.type === IT.SUPPLY) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'dev-btn';
+            btn.style.marginTop = '8px';
+            btn.textContent = `마시기 (HP +${item.healHp}, SAN +${item.healSan})`;
+            btn.addEventListener('click', () => {
+              useAlmondWaterQuick();
+              renderJournalModal();
+            });
+            card.appendChild(btn);
+          }
+          body.appendChild(card);
+        });
+        return;
+      }
+
+      // 사건 기록 탭
+      const hist = state.fsm.history || [];
+      const card = document.createElement('div');
+      card.className = 'card gold';
+      card.innerHTML = `<div class="card-head"><span>최근 상태 · 사건 변화 (최대 30건)</span></div>`
+        + (hist.length === 0
+          ? '<div style="color:#9eb3c8;">아직 기록된 사건이 없습니다.</div>'
+          : `<div style="line-height:1.75; color:#d7e3f0;">${hist.slice(0, 30).map(escapeHtml).join('<br>')}</div>`);
+      body.appendChild(card);
+    }
+
+    function renderMonitorModal() {
+      const body = document.getElementById('monitor-body');
+      body.innerHTML = '';
+
+      const holderId = state.worldFlags?.b2KeycardHolder;
+      const holderName = holderId ? `${getNpcDefs()[holderId]?.name}(${getNpcDefs()[holderId]?.room})` : '없음';
+      const cardStatus = state.worldFlags?.b2LiftAuthorized
+        ? '영구 인증 완료'
+        : (state.worldFlags?.b2KeycardGiven
+          ? `양도 완료 (플레이어 보유)`
+          : (state.worldFlags?.b2KeycardLost ? '보유자 사망/실종으로 영구 소멸' : `보유자: ${holderName} (미양도)`));
+
+      const summary = document.createElement('div');
+      summary.className = 'card gold';
+      summary.innerHTML = `
+        <div class="card-head">
+          <span>DAY ${state.day} · ${escapeHtml(getPhaseLabels()[state.phase])}</span>
+          <span class="tag">${escapeHtml(GAME_DATA.meta.version)} (기반 ${escapeHtml(GAME_DATA.meta.baseMainVersion)})</span>
+        </div>
+        <div><strong>B2 카드키 현황</strong>: ${escapeHtml(cardStatus)} · <strong>해금 층</strong>: ${escapeHtml(state.unlockedFloors.join(', '))}</div>
+      `;
+      body.appendChild(summary);
+
+      if (monitorTab === 'overview') {
+        Object.keys(getNpcDefs()).forEach((id) => {
+          const def = getNpcDefs()[id];
+          const rec = state.fsm.npcs[id];
+          const p = rec.params;
+          const rule = getCharacterFsmRule(id);
+          const isBad = isCorruptedState(rec.state) || rec.state === 'DEAD';
+
+          const metaBadges = [];
+          if (rule.enabledV2) {
+            const req = rule.cardkeyRule?.minConsecutiveQuests || 0;
+            metaBadges.push(`<span class="tag">연속의뢰 ${rec.consecutiveQuestSuccess || 0}${req ? '/' + req : ''}</span>`);
+          }
+          if (Array.isArray(rule.watchers)) {
+            rule.watchers.forEach((w) => {
+              const cur = w.metric === 'goalDrop' ? Math.round(rec.cumGoalDrop || 0) : Math.round(rec.cumGoalGain || 0);
+              metaBadges.push(`<span class="tag warn">${w.metric === 'goalDrop' ? '하락 누적' : '증가 누적'} ${cur}/${w.step}</span>`);
+            });
+          }
+          if (Array.isArray(rec.pendingLethalWindows) && rec.pendingLethalWindows.length > 0) {
+            rec.pendingLethalWindows.forEach((w) => {
+              if (!w.resolved) metaBadges.push(`<span class="tag danger">치명감시: ${escapeHtml(getNpcDefs()[w.targetId]?.name || w.targetId)} (${w.remainingTurns}T)</span>`);
+            });
+          }
+          if (rec.state === 'IMMUNE_STAY') metaBadges.push('<span class="tag immune">영구면역 잔류</span>');
+          if (rec.goalOutcome) metaBadges.push(`<span class="tag warn">결말: ${escapeHtml(rec.goalOutcome)}</span>`);
+          if ((rec.killCount || 0) > 0) metaBadges.push(`<span class="tag danger">치명이력 ${rec.killCount}</span>`);
+          if ((rec.knownTastes || []).length > 0) metaBadges.push(`<span class="tag">취향파악 ${rec.knownTastes.length}명</span>`);
+
+          const card = document.createElement('div');
+          card.className = `card${isBad ? ' corrupt' : (rec.state === 'IMMUNE_STAY' ? ' gold' : '')}`;
+          card.innerHTML = `
+            <div class="card-head">
+              <span>${escapeHtml(def.name)} <span style="color:#94a3b8; font-weight:600;">(${escapeHtml(def.room)})</span></span>
+              <span class="tag ${isBad ? 'danger' : (rec.state === 'IMMUNE_STAY' ? 'immune' : '')}">${escapeHtml(getStateLabels()[rec.state])}</span>
+            </div>
+            <div style="font-size:12.5px; color:#bae6fd; margin-bottom:6px;">
+              위치: <strong>${escapeHtml(formatNpcLocationLabel(state, id))}</strong>
+              ${rule.goal ? ` · 목표: <strong style="color:#fde047;">${Math.round(rec.goalProgress || 0)}%</strong>` : ''}
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:5px; text-align:center; font-size:11.5px;">
+              <div style="background:#0c1524; border:1px solid #243854; border-radius:4px; padding:4px;">신뢰<br><strong style="font-size:13.5px; color:#fff;">${Math.round(p.trust)}</strong></div>
+              <div style="background:#0c1524; border:1px solid #243854; border-radius:4px; padding:4px;">안정<br><strong style="font-size:13.5px; color:#fff;">${Math.round(p.stability)}</strong></div>
+              <div style="background:#0c1524; border:1px solid #243854; border-radius:4px; padding:4px;">침식<br><strong style="font-size:13.5px;" class="${p.corruption >= 48 ? 'val-bad' : ''}">${Math.round(p.corruption)}</strong></div>
+              <div style="background:#0c1524; border:1px solid #243854; border-radius:4px; padding:4px;">생존/앙심<br><strong style="font-size:13.5px;" class="${p.vitality <= 35 ? 'val-bad' : ''}">${Math.round(p.vitality)}/${Math.round(p.grudgeLoad)}</strong></div>
+            </div>
+            ${metaBadges.length ? `<div class="badge-row" style="margin-top:6px;">${metaBadges.join('')}</div>` : ''}
+          `;
+          body.appendChild(card);
+        });
+        return;
+      }
+
+      if (monitorTab === 'affinity') {
+        const ids = Object.keys(getNpcDefs());
+        const wrap = document.createElement('div');
+        wrap.className = 'table-wrap';
+        const head = ids.map((id) => `<th>${escapeHtml(getNpcDefs()[id].name)}</th>`).join('');
+        const rows = ids.map((fromId) => {
+          const cells = ids.map((toId) => {
+            if (fromId === toId) return '<td style="color:#4b5d72;">-</td>';
+            const v = Math.round(state.fsm.affinity[fromId]?.[toId] ?? 0);
+            const cls = v <= -30 ? 'val-bad' : (v >= 15 ? 'val-good' : '');
+            return `<td class="${cls}">${v}</td>`;
+          }).join('');
+          return `<tr><th>${escapeHtml(getNpcDefs()[fromId].name)}</th>${cells}</tr>`;
+        }).join('');
+
+        wrap.innerHTML = `
+          <table class="fsm-table">
+            <thead><tr><th>From \\ To</th>${head}</tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+        body.appendChild(wrap);
+        return;
+      }
+
+      // 로그 · 점검 도구 탭
+      const toolsCard = document.createElement('div');
+      toolsCard.className = 'card';
+      toolsCard.innerHTML = `
+        <div class="card-head"><span>기획자용 빠른 검증 도구</span></div>
+        <div class="dev-row" style="margin-top:6px;">
+          <button id="dev-skip-1" class="dev-btn" type="button">+1일 경과</button>
+          <button id="dev-skip-5" class="dev-btn" type="button">+5일 경과</button>
+          <button id="dev-unlock-b1" class="dev-btn" type="button">B1 배전함 3개 가동 + B2/B3 해금</button>
+          <button id="dev-reload-json" class="dev-btn" type="button">로컬 game_data.json 다시 불러오기</button>
+        </div>
+      `;
+      body.appendChild(toolsCard);
+
+      toolsCard.querySelector('#dev-skip-1').addEventListener('click', () => devSkipDays(1));
+      toolsCard.querySelector('#dev-skip-5').addEventListener('click', () => devSkipDays(5));
+      toolsCard.querySelector('#dev-unlock-b1').addEventListener('click', () => {
+        state.expedition.b1DoorOpen = true;
+        state.expedition.b1Switches = { sw1: true, sw2: true, sw3: true };
+        state.expedition.b2Valves = { a: true, b: true };
+        state.expedition.b3Unlocked = true;
+        state.worldFlags.b2LiftAuthorized = true;
+        ['backroom_b2', 'backroom_b3'].forEach((f) => {
+          if (!state.unlockedFloors.includes(f)) state.unlockedFloors.push(f);
+        });
+        saveGameState(state);
+        appendLog('system', '[점검] B1 배전함 3개 가동 및 B2/B3 승강기 영구 인증 완료!');
+        renderAll();
+        renderMonitorModal();
+      });
+      toolsCard.querySelector('#dev-reload-json').addEventListener('click', () => {
+        document.getElementById('json-file-input').click();
+      });
+
+      const logCard = document.createElement('div');
+      logCard.className = 'card gold';
+      const evs = state.eventLog || [];
+      logCard.innerHTML = `<div class="card-head"><span>최근 밤 자율 행동 · 이벤트 로그</span></div>`
+        + (evs.length === 0
+          ? '<div style="color:#9eb3c8;">아직 밤 정산 이벤트가 없습니다.</div>'
+          : `<div style="line-height:1.75; color:#d7e3f0;">${evs.slice(0, 25).map(escapeHtml).join('<br>')}</div>`);
+      body.appendChild(logCard);
+    }
+
+    function devSkipDays(days) {
+      for (let i = 0; i < days; i++) {
+        advanceToNextDay(state);
+        if (state.worldFlags.activeCurtainCall) break;
+      }
+      saveGameState(state);
+      appendLog('system', `[점검] ${days}일 경과 → 현재 DAY ${state.day}`);
+      renderAll();
+      if (state.worldFlags.activeCurtainCall && !state.worldFlags.curtainCallDismissed) {
+        closeModals();
+        openCurtainCall(state.worldFlags.activeCurtainCall);
+        return;
+      }
+      renderMonitorModal();
+    }
+
+    function openCurtainCall(endingData) {
+      const def = getNpcDefs()[endingData.npcId];
+      const rec = state.fsm.npcs[endingData.npcId];
+      const h = state.fsm.npcs.heroine;
+
+      document.getElementById('ending-subtitle').textContent = `DAY ${endingData.day || state.day} · ${def ? `${def.room} ${def.name}` : endingData.npcId} · ${endingData.endingId}`;
+      document.getElementById('ending-title').textContent = endingData.title || '강제 커튼콜 엔딩';
+      document.getElementById('ending-summary').textContent = endingData.summary || '';
+      document.getElementById('ending-stats').innerHTML = `
+        <span class="tag warn">도달 일차: DAY ${endingData.day || state.day}</span>
+        <span class="tag">목표/신뢰: ${rec ? `${Math.round(rec.goalProgress || 0)}% / ${Math.round(rec.params.trust)}` : '-'}</span>
+        <span class="tag danger">404호 유나: ${h?.state === 'DEAD' ? '실종' : `생존력 ${Math.round(h?.params.vitality ?? 0)}`}</span>
+      `;
+      document.getElementById('ending-modal').classList.add('visible');
+    }
+
+    function closeModals() {
+      document.getElementById('journal-modal').classList.remove('visible');
+      document.getElementById('monitor-modal').classList.remove('visible');
+      document.getElementById('ending-modal').classList.remove('visible');
+    }
+
+    function renderAll() {
+      renderTopBar();
+      renderActionPanel();
+    }
+
+    function bindStaticEvents() {
+      document.getElementById('btn-pick-json').addEventListener('click', () => {
+        document.getElementById('json-file-input').click();
+      });
+      document.getElementById('json-file-input').addEventListener('change', (e) => {
+        handleLocalJsonFile(e.target.files?.[0]);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-almond').addEventListener('click', () => {
+        beginLogTurn();
+        useAlmondWaterQuick();
+      });
+      document.getElementById('btn-journal').addEventListener('click', () => {
+        closeModals();
+        renderJournalModal();
+        document.getElementById('journal-modal').classList.add('visible');
+      });
+      document.getElementById('btn-monitor').addEventListener('click', () => {
+        closeModals();
+        renderMonitorModal();
+        document.getElementById('monitor-modal').classList.add('visible');
+      });
+      document.getElementById('btn-close-journal').addEventListener('click', closeModals);
+      document.getElementById('btn-close-monitor').addEventListener('click', closeModals);
+
+      document.getElementById('btn-save').addEventListener('click', () => {
+        beginLogTurn();
+        saveGameState(state);
+        appendLog('system', FALLBACK_MESSAGES.savedToast);
+      });
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        clearSavedGame();
+        document.getElementById('log-panel').innerHTML = '';
+        currentTurnGroup = null;
+        turnSeq = 0;
+        activeDialogue = null;
+        state = createInitialGameState();
+        startIntroIfNeeded();
+        logCurrentLocation();
+        appendLog('system', FALLBACK_MESSAGES.resetToast);
+        renderAll();
+      });
+
+      document.getElementById('btn-ending-continue').addEventListener('click', () => {
+        state.worldFlags.curtainCallDismissed = true;
+        saveGameState(state);
+        closeModals();
+        appendLog('system', FALLBACK_MESSAGES.curtainContinueToast);
+        renderAll();
+      });
+      document.getElementById('btn-ending-reset').addEventListener('click', () => {
+        closeModals();
+        document.getElementById('btn-reset').click();
+      });
+
+      document.querySelectorAll('[data-jtab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          journalTab = btn.dataset.jtab;
+          document.querySelectorAll('[data-jtab]').forEach((b) => b.classList.toggle('active', b === btn));
+          renderJournalModal();
+        });
+      });
+
+      document.querySelectorAll('[data-mtab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          monitorTab = btn.dataset.mtab;
+          document.querySelectorAll('[data-mtab]').forEach((b) => b.classList.toggle('active', b === btn));
+          renderMonitorModal();
+        });
+      });
+    }
+
+    function startIntroIfNeeded() {
+      if (!state.worldFlags.intro_seen) {
+        state.worldFlags.intro_seen = true;
+        saveGameState(state);
+        msg('introNarration').forEach((line) => appendLog('narration', line));
+      }
+    }
+
+    function bootWithData(json) {
+      GAME_DATA = json;
+      const saved = loadGameState();
+      state = saved || createInitialGameState();
+
+      // 시각 검증용 쿼리 ?verifyShot=... 지원 (PC/모바일 레이아웃 및 FSM 모니터 점검)
+      const verifyShot = new URLSearchParams(window.location.search).get('verifyShot');
+      if (verifyShot) {
+        state = createInitialGameState({ b2KeycardHolder: 'guest_303' });
+        if (verifyShot === 'b1_explore') {
+          state.phase = getPhases().EXPLORE;
+          resetExpedition(state);
+          state.expedition.b1Switches.sw1 = true;
+          assignPhasePlacements(state, getPhases().EXPLORE, () => 0.1);
+          state.currentMap = 'b1_east';
+          startIntroIfNeeded();
+          beginLogTurn();
+          appendLog('system', msg('enterB1Toast'));
+          logCurrentLocation();
+          renderAll();
+          return;
+        }
+        if (verifyShot === 'dialogue_flow') {
+          // 002731과 동일한 다단계 이동 + 루나 대화 상태 재현 (최신 대사가 최상단에 뜨는지 검증!)
+          startIntroIfNeeded();
+          logCurrentLocation();
+          beginLogTurn();
+          moveToLocation('hotel_4f');
+          beginLogTurn();
+          appendLog('narration', msg('knockMsg', { roomNumber: '402' }));
+          moveToLocation('room_402');
+          beginLogTurn();
+          openNpcDialogue('guest_402');
+          return;
+        }
+        if (verifyShot === 'fsm_monitor') {
+          state.day = 18;
+          state.fsm.npcs.guest_303.goalProgress = 64;
+          state.fsm.npcs.guest_303.consecutiveQuestSuccess = 2;
+          state.fsm.npcs.guest_303.cumGoalDrop = 6;
+          state.fsm.npcs.guest_302.goalProgress = 38;
+          state.fsm.npcs.guest_302.cumGoalGain = 14;
+          logCurrentLocation();
+          renderAll();
+          renderMonitorModal();
+          document.getElementById('monitor-modal').classList.add('visible');
+          return;
+        }
+      }
+
+      startIntroIfNeeded();
+      logCurrentLocation();
+      renderAll();
+    }
+
+    // 디버그/자동 검증 훅 노출
+    window.__TEXT_SANDBOX__ = {
+      getState: () => state,
+      getData: () => GAME_DATA,
+      moveToLocation,
+      travelByElevator,
+      openNpcDialogue,
+      sleepToNextDay,
+      useAlmondWaterQuick,
+      advanceToNextDay
+    };
+
+    bindStaticEvents();
+    loadGameData();
+  </script>
+</body>
+</html>

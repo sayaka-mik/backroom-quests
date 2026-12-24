@@ -1,0 +1,2991 @@
+{
+  "meta": {
+    "title": "Backroom-Quests (Text Sandbox)",
+    "version": "v0.12",
+    "baseMainVersion": "v0.11",
+    "description": "v0.11 메인 게임의 FSM·자율행동·의뢰·아이템·서사를 100% 이관한 2-File 텍스트 검증판 데이터"
+  },
+  "fsmConstants": {
+    "states": {
+      "CALM": "CALM",
+      "TENSE": "TENSE",
+      "OBSESSED": "OBSESSED",
+      "CORRUPTED": "CORRUPTED",
+      "MUTATED": "MUTATED",
+      "IMMUNE_STAY": "IMMUNE_STAY",
+      "VANISHED": "VANISHED",
+      "DEAD": "DEAD"
+    },
+    "stateLabels": {
+      "CALM": "평온",
+      "TENSE": "경계·불안",
+      "OBSESSED": "도취·타락",
+      "CORRUPTED": "침식·양립",
+      "MUTATED": "변질",
+      "IMMUNE_STAY": "영구 잔류",
+      "VANISHED": "실종",
+      "DEAD": "사망·리타이어"
+    },
+    "phases": {
+      "DAWN": "dawn",
+      "EXPLORE": "explore",
+      "EVENING": "evening"
+    },
+    "phaseLabels": {
+      "dawn": "새벽 ~ 아침 (08:30)",
+      "explore": "지하 탐사 (10:00)",
+      "evening": "오후 ~ 저녁 (18:20)"
+    },
+    "thresholds": {
+      "stabilityLow": 38,
+      "stabilityRecover": 44,
+      "corruptionHigh": 48,
+      "corruptionRecover": 42,
+      "affinityLow": -35,
+      "affinityHigh": 85,
+      "trustHigh": 80,
+      "trustMax": 100,
+      "vitalityLow": 35,
+      "lethalWindowTurns": 3
+    },
+    "events": {
+      "QUEST_COMPLETED": "QUEST_COMPLETED",
+      "QUEST_FAILED": "QUEST_FAILED",
+      "RECEIVED_PLAYER_GIFT": "RECEIVED_PLAYER_GIFT",
+      "RECEIVED_NPC_GIFT": "RECEIVED_NPC_GIFT",
+      "RECEIVED_HIGH_AFFINITY_SOCIAL": "RECEIVED_HIGH_AFFINITY_SOCIAL",
+      "RECEIVED_MINOR_DAMAGE": "RECEIVED_MINOR_DAMAGE",
+      "RECEIVED_CRITICAL_SABOTAGE": "RECEIVED_CRITICAL_SABOTAGE",
+      "DETECTED_TASTE_PROBE": "DETECTED_TASTE_PROBE",
+      "WITNESSED_PEER_CRISIS": "WITNESSED_PEER_CRISIS",
+      "DETECTED_PEER_HOSTILITY": "DETECTED_PEER_HOSTILITY",
+      "LETHAL_WINDOW_RESOLVED": "LETHAL_WINDOW_RESOLVED",
+      "PURIFIED_FROM_CORRUPTION": "PURIFIED_FROM_CORRUPTION"
+    },
+    "questTypes": {
+      "COMFORT": "comfort",
+      "TENSE": "tense",
+      "CORRUPT": "corrupt",
+      "MALICIOUS": "malicious",
+      "PROBE_TASTE": "probe_taste",
+      "PROBE_TASTE_REVENGE": "probe_taste_revenge",
+      "GIFT_HIGHEST_POSITIVE": "gift_highest_positive",
+      "HARM_TARGET": "harm_target",
+      "LETHAL_TARGET": "lethal_target",
+      "GIFT_CORRUPTED_PEER": "gift_corrupted_peer"
+    },
+    "actionTypes": {
+      "CARE_SOCIAL": "CARE_SOCIAL",
+      "HIGH_AFFINITY_SOCIAL": "HIGH_AFFINITY_SOCIAL",
+      "AUTONOMOUS_LETHAL": "AUTONOMOUS_LETHAL",
+      "MATERIAL_REWARD_PLAYER": "MATERIAL_REWARD_PLAYER",
+      "TRANSFER_B2_CARDKEY": "TRANSFER_B2_CARDKEY",
+      "NEUTRAL_CHECKIN": "NEUTRAL_CHECKIN"
+    },
+    "itemTypes": {
+      "RELIC": "relic",
+      "KEY": "key",
+      "SUPPLY": "supply"
+    },
+    "questQuadrantLabels": {
+      "comfort_normal": "쾌적 · 정상",
+      "comfort_corrupt": "쾌적 · 타락",
+      "tense_normal": "긴장 · 정상",
+      "tense_corrupt": "긴장 · 타락"
+    }
+  },
+  "npcs": {
+    "heroine": {
+      "id": "heroine",
+      "name": "유나",
+      "room": "404호",
+      "role": "동행인 (쇠약 상태)",
+      "homeMap": "room_404",
+      "corridorMap": "hotel_4f",
+      "canIssueQuest": false,
+      "initialParams": {
+        "trust": 78,
+        "stability": 54,
+        "corruption": 18,
+        "vitality": 48,
+        "grudgeLoad": 0,
+        "criticalStreak": 0
+      },
+      "dialogues": {
+        "CALM": [
+          "미안해… 모처럼 여행 왔는데 나만 이렇게 누워 있어서.",
+          "지하에 내려갈 때는 무리하지 마. 조금이라도 이상하면 바로 올라와야 해."
+        ],
+        "TENSE": [
+          "방금 벽 너머에서 누가 복도를 걷는 소리가 들렸어… 근데 발소리가 너무 일정했어.",
+          "우리 정말 이 호텔에서 나갈 수 있는 거지? 창밖 거리가 어제랑 똑같아 보여."
+        ],
+        "OBSESSED": [
+          "지하에서 가져다준 향기… 이상하게 마음이 놓여. 어쩌면 여기가 더 안전할지도 몰라.",
+          "바깥 세상은 너무 시끄러웠잖아. 여기선 아무것도 서두르지 않아도 돼."
+        ],
+        "CORRUPTED": [
+          "머릿속에서 형광등 소리가 멈추질 않아… 다른 투숙객들, 분명 뭔가 숨기고 있어.",
+          "내가 약해진 건 이 호텔 때문이 아니야. 3층이나 프론트 쪽 사람들이 이상한 걸 끌어들인 거야."
+        ],
+        "MUTATED": [
+          "후후… 이제 하나도 안 아파. 404호 벽지 무늬가 나를 지켜보고 있거든.",
+          "너도 곧 익숙해질 거야. 내려가서 더 깊은 층의 소리를 가져와 줄래?"
+        ]
+      },
+      "deadNote": "404호 침대 위에 유나의 안경만이 가지런히 놓여 있다. 이불은 아직 미지근하지만 인기척은 없다."
+    },
+    "staff_front": {
+      "id": "staff_front",
+      "name": "세라",
+      "room": "1F 프론트",
+      "role": "호텔 프론트 직원",
+      "homeMap": "lobby",
+      "corridorMap": "lobby",
+      "canIssueQuest": true,
+      "initialParams": {
+        "trust": 52,
+        "stability": 68,
+        "corruption": 22,
+        "vitality": 84,
+        "grudgeLoad": 0,
+        "criticalStreak": 0
+      },
+      "dialogues": {
+        "CALM": [
+          "어서 오세요, 404호 손님. 오늘도 객실과 로비에는 큰 이상이 없습니다.",
+          "지하 엘리베이터는 오전 10시 점검 시간대에만 운행됩니다. 필요한 비품이 있으면 언제든 말씀해 주세요."
+        ],
+        "TENSE": [
+          "최근 3층과 고층 사이에서 다툼 소리가 들렸다는 제보가 있었습니다. 다들 지쳐서 예민해지신 것 같아요.",
+          "바깥 도로로 나가셔도 호텔 앞으로 되돌아오는 현상… 저도 몇 번이나 확인했지만 아직 원인을 모르겠어요."
+        ],
+        "OBSESSED": [
+          "지하에서 올라오는 미지근한 공기 냄새에 익숙해진 건지, 요즘은 밤새 깨어 있어도 피곤하지 않네요.",
+          "손님께서 가져오시는 물품들이 오래된 호텔 비품 대장과 묘하게 겹쳐 보여서… 자꾸 들여다보게 됩니다."
+        ],
+        "CORRUPTED": [
+          "다들 저를 의심하는 눈초리로 보는 것 같아요… 저도 똑같이 이곳에 갇혀 있는 사람일 뿐인데.",
+          "숙박부 이름을 지워도 다음 날이면 다시 적혀 있어요. 누군가 일부러 장난치는 게 틀림없어요."
+        ],
+        "MUTATED": [
+          "체크인도 체크아웃도… 이제는 몇 년째 같은 날짜만 적고 있는 기분이에요.",
+          "프론트 종소리가 지하 깊숙한 곳에서도 들려와요. 손님도 들리시나요?"
+        ]
+      },
+      "deadNote": "프론트 데스크에 숙박부만 펼쳐져 있다. 마지막 페이지에 잉크가 번져 읽을 수 없다."
+    },
+    "guest_302": {
+      "id": "guest_302",
+      "name": "레이",
+      "room": "302호",
+      "role": "3층 투숙객",
+      "homeMap": "room_302",
+      "corridorMap": "hotel_3f",
+      "canIssueQuest": true,
+      "initialParams": {
+        "trust": 45,
+        "stability": 54,
+        "corruption": 20,
+        "vitality": 82,
+        "grudgeLoad": 0,
+        "criticalStreak": 0
+      },
+      "dialogues": {
+        "CALM": [
+          "흥, 404호 녀석이냐. 지하에 내려갈 배짱이 있다면 내 부탁도 하나 들어주지 그래.",
+          "맞은편 303호 녀석, 밤마다 종이 넘기는 소리가 묘하게 거슬린단 말이야."
+        ],
+        "TENSE": [
+          "야, 복도 불빛이 아까보다 어두워진 것 같지 않냐? 누군가 내 방 앞을 기웃거렸어.",
+          "쓸데없는 짓 말고 확실한 증거만 가져와. 이 호텔에서 믿을 건 눈앞의 사실뿐이야."
+        ],
+        "OBSESSED": [
+          "네가 가져다준 지하 물건, 꽤 쓸만하더군. 이걸 쥐고 있으면 머리가 맑아지는 기분이야.",
+          "어쩌면 갇힌 게 아니라 선택받은 걸지도 모르지. 하하, 좀 웃기나?"
+        ],
+        "CORRUPTED": [
+          "확실해. 이 층에서 제일 먼저 치워야 할 녀석이 누군지 이제 알겠어.",
+          "내 부탁을 무시하고 딴 녀석 편을 든다면… 나도 가만히 있진 않을 거다."
+        ],
+        "MUTATED": [
+          "하하하… 벽 너머 형광등이 내 이름을 부르더군. 이젠 나가지 않아도 상관없어.",
+          "네 동행인도 곧 나와 같은 목소리를 듣게 될 거다."
+        ]
+      },
+      "deadNote": "302호 문이 반쯤 열린 채 비어 있다. 바닥에 검은 넥타이 한 가닥만 떨어져 있다."
+    },
+    "guest_303": {
+      "id": "guest_303",
+      "name": "미아",
+      "room": "303호",
+      "role": "3층 투숙객",
+      "homeMap": "room_303",
+      "corridorMap": "hotel_3f",
+      "canIssueQuest": true,
+      "initialParams": {
+        "trust": 56,
+        "stability": 64,
+        "corruption": 15,
+        "vitality": 78,
+        "grudgeLoad": 0,
+        "criticalStreak": 0
+      },
+      "dialogues": {
+        "CALM": [
+          "안녕하세요, 404호 분이시죠? 유나 씨 몸은 좀 괜찮아지셨나요?",
+          "저는 이 호텔 구조를 기록하고 있어요. 지하에 내려가시면 작은 단서라도 알려주세요."
+        ],
+        "TENSE": [
+          "302호 쪽에서 요즘 저를 보는 눈빛이 차가워졌어요… 제가 뭘 잘못한 걸까요.",
+          "밤에 엘리베이터가 아무도 안 탔는데 3층에 멈추곤 해요. 조심하세요."
+        ],
+        "OBSESSED": [
+          "지하에서 가져오신 그 물건, 책장 옆에 두니까 문장들이 저절로 읽히는 기분이에요.",
+          "조금 이상하긴 하지만… 이렇게 포근한 기분은 오랜만이에요."
+        ],
+        "CORRUPTED": [
+          "저를 의심하는 사람들은 다들 지하의 소리를 못 들어서 그래요. 먼저 손을 써야 해요.",
+          "기록을 완성하려면 누군가는 희생해야 해요. 이해해 주실 거죠?"
+        ],
+        "MUTATED": [
+          "책의 빈 페이지가 스스로 채워지고 있어요. 303호에도 노란 카펫이 자라나기 시작했답니다.",
+          "우후후… 다음 장에는 당신 이름이 적혀 있어요."
+        ]
+      },
+      "deadNote": "303호 문 앞에 찢어진 노트가 흩어져 있다. 마지막 줄에 \"문 너머에 발소리가 멈췄다\"라고 적혀 있다."
+    },
+    "guest_402": {
+      "id": "guest_402",
+      "name": "루나",
+      "room": "402호",
+      "role": "4층 투숙객 (겨울 여행객)",
+      "homeMap": "room_402",
+      "corridorMap": "hotel_4f",
+      "canIssueQuest": true,
+      "initialParams": {
+        "trust": 62,
+        "stability": 66,
+        "corruption": 14,
+        "vitality": 86,
+        "grudgeLoad": 0,
+        "criticalStreak": 0
+      },
+      "dialogues": {
+        "CALM": [
+          "안녕! 같은 4층 이웃이네! 나는 겨울 축제를 보러 왔다가 여기 묵게 된 루나야!",
+          "바깥이 계속 밤처럼 어둡고 눈도 안 오지만… 그래도 따뜻한 코코아만 있으면 버틸 만해. 혹시 지하에 가면 재밌는 물건 있나 봐줄래?"
+        ],
+        "TENSE": [
+          "저기… 어제 밤에 4층 복도 끝 계단 쪽에서 누군가 뛰어 올라가는 소리가 들렸어. 기분 탓이겠지?",
+          "패딩을 껴입어도 이상하게 발끝이 시려워… 창밖 건물 불빛이 어제랑 똑같은 위치에서 안 바뀌는 것 같아."
+        ],
+        "OBSESSED": [
+          "네가 지하에서 가져다준 거, 방 안에 두니까 포근한 겨울 난로 옆에 있는 기분이야!",
+          "굳이 바깥으로 나갈 필요가 있을까? 여기선 아무도 서두르라고 재촉하지 않잖아."
+        ],
+        "CORRUPTED": [
+          "웃고 있지만 다들 뭔가 숨기고 있어… 5층이랑 7층 사람들이 복도 공기를 차갑게 만드는 게 분명해.",
+          "나를 방해하는 애들은 조용히 치워야 해. 지하에서 필요한 걸 가져와 줄 거지?"
+        ],
+        "MUTATED": [
+          "후후, 이젠 코트도 필요 없어. 노란 벽지 너머가 훨씬 따뜻하거든.",
+          "너도 같이 내려가자. 눈 대신 형광등 가루가 내리는 곳으로 말이야."
+        ]
+      },
+      "deadNote": "402호 의자 위에 하늘색 털 패딩이 고이 접혀 있다. 주머니 속 여행 티켓은 날짜가 하얗게 지워져 있다."
+    },
+    "guest_504": {
+      "id": "guest_504",
+      "name": "노아",
+      "room": "504호",
+      "role": "5층 투숙객 (기록 수집가)",
+      "homeMap": "room_504",
+      "corridorMap": "hotel_5f",
+      "canIssueQuest": true,
+      "initialParams": {
+        "trust": 46,
+        "stability": 50,
+        "corruption": 21,
+        "vitality": 74,
+        "grudgeLoad": 0,
+        "criticalStreak": 0
+      },
+      "dialogues": {
+        "CALM": [
+          "앗… 5층까지 올라오셨군요. 저는 504호에 머무는 노아예요. 놀라게 했다면 죄송해요.",
+          "이 호텔 틈새랑 배관 소리를 기록하고 있어요. 지하에 내려가실 일 있으면… 작은 부탁 하나만 들어주실 수 있을까요?"
+        ],
+        "TENSE": [
+          "지하에서 올라오는 웅웅거림이 5층 바닥까지 울려요… 특히 밤에는 발밑에서 뭔가 긁는 것 같아요.",
+          "프론트 쪽은 지하 이야기를 꺼내면 눈빛이 바뀌어요. 조심해서 움직이는 편이 좋겠어요."
+        ],
+        "OBSESSED": [
+          "가져다주신 물건을 허리 주머니에 넣고 있으면… 어쩐지 무서움이 싹 사라져요.",
+          "어두운 구석이 예전처럼 무섭지 않아요. 오히려 저를 감싸주는 느낌이에요."
+        ],
+        "CORRUPTED": [
+          "다른 층 투숙객들이 제 기록을 훔쳐보려 했어요… 가만히 있으면 제가 당할 거예요.",
+          "더 깊은 지하의 물건이 필요해요. 먼저 손을 써야 저도 살아남을 수 있어요."
+        ],
+        "MUTATED": [
+          "…들려요? 지하 B2 타일 너머에서 제 이름을 부르는 소리요. 이제 숨지 않아도 돼요.",
+          "504호 문은 열어둘게요. 당신도 어둠에 익숙해지면 내려와요."
+        ]
+      },
+      "deadNote": "504호 바닥에 낡은 가죽 파우치가 열려 있다. 안에는 젖은 노란 벽지 조각과 지워진 약도 몇 장만 남아 있다."
+    },
+    "guest_701": {
+      "id": "guest_701",
+      "name": "하나",
+      "room": "701호",
+      "role": "7층 장기 투숙객",
+      "homeMap": "room_701",
+      "corridorMap": "hotel_7f",
+      "canIssueQuest": true,
+      "initialParams": {
+        "trust": 50,
+        "stability": 48,
+        "corruption": 24,
+        "vitality": 76,
+        "grudgeLoad": 0,
+        "criticalStreak": 0
+      },
+      "dialogues": {
+        "CALM": [
+          "아… 저, 7층까지 올라오실 줄은 몰랐어요. 며칠째 여기 머물고 있는 하나예요.",
+          "창밖을 내려다보면 도시는 그대로인데, 차가 한 대도 안 지나가요. 무섭지 않으세요?"
+        ],
+        "TENSE": [
+          "프론트 직원분… 웃고 계시지만 우리를 내보낼 생각이 없는 것 같아요.",
+          "지하에 내려가면 노란 방 말고 더 어두운 타일 구역이 있대요. 거기엔 무언가 돌아다닌대요…"
+        ],
+        "OBSESSED": [
+          "가져다주신 물건을 안고 있으면 이상하게 눈물이 멈춰요. 여긴 나쁜 곳이 아닐지도 몰라요.",
+          "계속 저를 도와주실 거죠? 다른 사람들보다 당신이 제일 믿음직해요."
+        ],
+        "CORRUPTED": [
+          "다들 거짓말을 하고 있어요. 프론트도, 3층 사람들도… 나를 여기 가둔 게 분명해.",
+          "부탁이에요. 저들이 먼저 움직이기 전에 지하의 것을 가져다주세요."
+        ],
+        "MUTATED": [
+          "귀가 길어진 기분이 들 정도로 지하의 웅웅거림이 잘 들려요… 거기서 누가 저를 불러요.",
+          "701호 창문은 이제 열리지 않아도 돼요. 지하로 내려가는 문이 진짜 출구니까요."
+        ]
+      },
+      "deadNote": "701호 창문이 미세하게 열려 있고, 갈색 카디건 한 벌이 의자 위에 덩그러니 걸려 있다."
+    }
+  },
+  "initialAffinity": {
+    "heroine": {
+      "staff_front": 5,
+      "guest_302": -5,
+      "guest_303": 18,
+      "guest_402": 14,
+      "guest_504": 8,
+      "guest_701": 10
+    },
+    "staff_front": {
+      "heroine": 5,
+      "guest_302": 4,
+      "guest_303": 10,
+      "guest_402": 6,
+      "guest_504": -12,
+      "guest_701": -16
+    },
+    "guest_302": {
+      "heroine": -4,
+      "staff_front": 2,
+      "guest_303": -18,
+      "guest_402": -6,
+      "guest_504": 4,
+      "guest_701": -8
+    },
+    "guest_303": {
+      "heroine": 18,
+      "staff_front": 8,
+      "guest_302": -15,
+      "guest_402": 12,
+      "guest_504": 16,
+      "guest_701": 12
+    },
+    "guest_402": {
+      "heroine": 14,
+      "staff_front": 6,
+      "guest_302": -6,
+      "guest_303": 12,
+      "guest_504": 6,
+      "guest_701": 4
+    },
+    "guest_504": {
+      "heroine": 8,
+      "staff_front": -12,
+      "guest_302": 4,
+      "guest_303": 16,
+      "guest_402": 6,
+      "guest_701": 10
+    },
+    "guest_701": {
+      "heroine": 10,
+      "staff_front": -20,
+      "guest_302": -10,
+      "guest_303": 10,
+      "guest_402": 4,
+      "guest_504": 10
+    }
+  },
+  "entityDevil": {
+    "id": "devil_a",
+    "name": "검은 토끼 (지하 개체)"
+  },
+  "contextualDialogues": {
+    "guest_303": {
+      "in_room_302_corrupt": {
+        "greeting": "레이 씨 방에 잠깐 볼일이 있어서 들렀어요. 신경 쓰지 않으셔도 돼요… 금방 정리될 일이니까요.",
+        "followup": "302호 구조를 가까이서 보니 제 지도 도면과 딱 맞아떨어지더군요. 이제 곧 끝이 보여요."
+      },
+      "in_room_302_warm": {
+        "greeting": "어머, 302호까지 오셨군요! 요즘 레이 씨와 서먹해서 먼저 찾아와 이야기를 나눴어요. 막상 대화해 보니 꽤 솔직한 분이시더라고요.",
+        "followup": "종이 넘기는 소리가 거슬렸던 것도 오해가 조금 풀렸어요. 서로 갇혀 있는 처지인데 잘 지내는 편이 낫잖아요."
+      },
+      "in_room_302_default": {
+        "greeting": "레이 씨가 요즘 저를 경계하시는 것 같아서… 오해를 풀어 보려고 제가 먼저 302호에 찾아왔어요.",
+        "followup": "아직은 조금 차가우시지만, 그래도 문전박대는 안 하시더라고요. 천천히 이야기를 나눠 보려 해요."
+      },
+      "in_b1_corrupt": {
+        "greeting": "지하 B1에서 마주쳤네요… 반가워요. 이 노란 복도 구석구석을 도면에 다 채워 넣으면 이제 아무도 도망칠 필요 없을 거예요.",
+        "followup": "당신과 유나 씨만은 안전한 곳으로 안내해 드릴게요. 다른 사람들 일은 신경 쓰지 마세요."
+      },
+      "in_b1_default": {
+        "greeting": "앗, 404호 분! 지하 B1에서 마주칠 줄은 몰랐어요. 저는 이 구역 통로와 방 배치를 호텔 지도에 옮겨 적고 있었답니다.",
+        "followup": "남쪽 방들은 창문 너머로 어두운 외벽이 바로 붙어 있어서 방향 감각을 잃기 쉬워요. 조심해서 이동하세요!"
+      },
+      "in_lobby": {
+        "greeting": "방에만 있으려니 답답해서 1층 로비로 잠깐 내려왔어요. 세라 씨랑 호텔 층별 구조 이야기를 나누고 있었답니다.",
+        "followup": "로비 소파 쪽에서 복도 사람들을 지켜보고 있으면 의외로 눈에 띄는 게 많아요."
+      },
+      "sabotaged_corrupt": {
+        "greeting": "누군가 제 방에 들어와 지도 도면을 찢어 놨더군요… 누가 그랬는지 짐작은 가요. 이젠 가만히 당하고만 있지 않겠어요.",
+        "followup": "지도 진행도가 조금 뒤로 밀려 버렸어요. 다시 복구하려면 지하 단서가 더 필요해요."
+      },
+      "sabotaged_default": {
+        "greeting": "저기… 방 바닥 보셨나요? 제가 공들여 그리던 호텔 지도 도면이 찢겨 있었어요. 대체 누가 이런 짓을…",
+        "followup": "지도 진행도가 조금 뒤로 밀려 버렸어요. 다시 복구하려면 지하 단서가 더 필요해요."
+      },
+      "reconciled_at_home": {
+        "greeting": "요즘은 302호 레이 씨랑도 전보다 한결 편하게 인사하고 지내요. 먼저 다가가 보길 잘한 것 같아요.",
+        "followup": "호텔 구조 지도도 조금씩 윤곽이 잡혀 가고 있어요. 지하 단서를 찾으면 꼭 알려 주세요."
+      }
+    },
+    "guest_302": {
+      "with_mia_in_302_hostile": {
+        "greeting": "흥, 보시다시피 303호 녀석이 제 발로 기어들어 왔더군. 화해니 뭐니 떠들지만 뭘 캐내려는 건지 영 찜찜해.",
+        "followup": "내 방까지 들어와 기웃거리는 게 마음에 안 들어. 네가 보기엔 저 녀석, 정말 순수한 것 같냐?"
+      },
+      "with_mia_in_302_warm": {
+        "greeting": "아, 마침 303호 미아가 차라도 한잔하자며 찾아와서 얘기 좀 나누고 있었어. 생각보다 쓸데없는 소리를 하는 녀석은 아니더군.",
+        "followup": "밤에 들리던 종이 소리도 지도 정리하느라 그런 거였다나… 뭐, 적어도 등 뒤에서 칼 꽂을 타입은 아닌 것 같아."
+      },
+      "with_mia_in_302_default": {
+        "greeting": "어이, 놀랐냐? 303호 녀석이 갑자기 오해를 풀자며 내 방에 찾아왔어. 귀찮긴 한데 일단 얘기는 들어주고 있는 중이야.",
+        "followup": "아직 완전히 믿는 건 아니야. 그래도 대놓고 적대하는 것보단 서로 정보라도 맞추는 편이 낫겠지."
+      },
+      "in_hotel_3f": {
+        "greeting": "복도 쪽 인기척이 거슬려서 직접 나와 살펴보고 있었어. 밤마다 누군가 303호와 내 방 앞을 서성이는 것 같단 말이지.",
+        "followup": "3층 복도 끝 나선형 계단 쪽이 유난히 어둡더군. 내려갈 일 있으면 조심해."
+      },
+      "in_room_303": {
+        "greeting": "303호에 잠깐 확인할 게 있어서 들렀어. 어차피 다들 같은 층에 갇혀 있으니까.",
+        "followup": "이 방 책장이랑 도면, 생각보다 꼼꼼하게 정리해 뒀더군."
+      },
+      "sabotaged": {
+        "greeting": "젠장, 내 야간 관찰 메모에 누군가 잉크를 쏟아 놨어. 이 방에 들어올 만한 녀석은 뻔하지 않나…",
+        "followup": "누가 내 기록을 망쳤는지 반드시 알아낼 거다."
+      }
+    },
+    "staff_front": {
+      "visiting_guest": {
+        "greeting": "{hostName} 씨 안부가 걱정되어서 잠시 직접 올라와 인사를 나누고 있었어요. 프론트는 잠시 비워 두었지만 금방 내려갈 거예요.",
+        "followup": "다들 조금씩 지쳐 가시는 것 같아, 이렇게 얼굴 보고 안부라도 전하는 게 중요하더라고요."
+      }
+    }
+  },
+  "items": {
+    "pure_water": {
+      "id": "pure_water",
+      "name": "미개봉 생수팩",
+      "type": "relic",
+      "category": "comfort_normal",
+      "useTag": "safe",
+      "tier": "b1",
+      "desc": "지하 자판기 구석에서 발견한 이상할 정도로 차가운 생수. 라벨 날짜가 지워져 있다.",
+      "effectsOnRecipient": {
+        "trust": 5,
+        "stability": 4,
+        "corruption": -2,
+        "vitality": 4
+      },
+      "effectsOnHeroine": {
+        "trust": 4,
+        "stability": 4,
+        "corruption": -2,
+        "vitality": 4
+      }
+    },
+    "silver_bookmark": {
+      "id": "silver_bookmark",
+      "name": "은빛 책갈피",
+      "type": "relic",
+      "category": "comfort_normal",
+      "useTag": "safe",
+      "tier": "b1",
+      "desc": "노란 카펫 틈에 끼어 있던 얇은 금속 책갈피. 오래된 도서관 냄새가 난다.",
+      "effectsOnRecipient": {
+        "trust": 5,
+        "stability": 5,
+        "corruption": -2,
+        "vitality": 1
+      },
+      "effectsOnHeroine": {
+        "trust": 3,
+        "stability": 4,
+        "corruption": -1,
+        "vitality": 2
+      }
+    },
+    "warm_bulb": {
+      "id": "warm_bulb",
+      "name": "예비 백열전구",
+      "type": "relic",
+      "category": "comfort_normal",
+      "useTag": "dual",
+      "tier": "b1",
+      "desc": "백룸의 창백한 형광등과 달리 따뜻한 주황빛을 내는 새 전구. 유리가 꽤 얇다.",
+      "effectsOnRecipient": {
+        "trust": 5,
+        "stability": 4,
+        "corruption": -3,
+        "vitality": 2
+      },
+      "effectsOnHeroine": {
+        "trust": 3,
+        "stability": 5,
+        "corruption": -2,
+        "vitality": 3
+      }
+    },
+    "b2_elixir": {
+      "id": "b2_elixir",
+      "name": "심층 정제 아몬드 원액",
+      "type": "relic",
+      "category": "comfort_normal",
+      "useTag": "safe",
+      "tier": "b2",
+      "desc": "지하 B2 배관실에서만 회수되는 맑은 유리병 원액. 유나의 쇠약을 크게 진정시킨다.",
+      "effectsOnRecipient": {
+        "trust": 7,
+        "stability": 7,
+        "corruption": -4,
+        "vitality": 8
+      },
+      "effectsOnHeroine": {
+        "trust": 6,
+        "stability": 7,
+        "corruption": -5,
+        "vitality": 10
+      }
+    },
+    "amber_tea": {
+      "id": "amber_tea",
+      "name": "호박색 찻잎 깡통",
+      "type": "relic",
+      "category": "comfort_corrupt",
+      "useTag": "dual",
+      "tier": "b1",
+      "desc": "뚜껑을 열면 달콤한 꽃향기가 나며 잠시 현실의 피로가 씻기는 듯하다.",
+      "effectsOnRecipient": {
+        "trust": 6,
+        "stability": 4,
+        "corruption": 6,
+        "vitality": -1
+      },
+      "effectsOnHeroine": {
+        "trust": 4,
+        "stability": 6,
+        "corruption": 7,
+        "vitality": 3
+      }
+    },
+    "lullaby_box": {
+      "id": "lullaby_box",
+      "name": "태엽 오르골",
+      "type": "relic",
+      "category": "comfort_corrupt",
+      "useTag": "dual",
+      "tier": "b2",
+      "desc": "거꾸로 재생되는 듯한 자장가가 흘러나온다. 들으면 묘하게 안심이 된다.",
+      "effectsOnRecipient": {
+        "trust": 6,
+        "stability": 5,
+        "corruption": 7,
+        "vitality": -1
+      },
+      "effectsOnHeroine": {
+        "trust": 5,
+        "stability": 6,
+        "corruption": 8,
+        "vitality": 2
+      }
+    },
+    "maintenance_log": {
+      "id": "maintenance_log",
+      "name": "지하 설비 점검표",
+      "type": "relic",
+      "category": "tense_normal",
+      "useTag": "safe",
+      "tier": "b1",
+      "desc": "호텔 건축 당시 지하 증축 기록이 적힌 젖은 서류철. 객실 번호가 여럿 표시되어 있다.",
+      "effectsOnRecipient": {
+        "trust": 5,
+        "stability": -2,
+        "corruption": -2,
+        "vitality": 1
+      },
+      "effectsOnHeroine": {
+        "trust": 2,
+        "stability": -3,
+        "corruption": -2,
+        "vitality": 0
+      }
+    },
+    "emergency_radio": {
+      "id": "emergency_radio",
+      "name": "무전기 수신기",
+      "type": "relic",
+      "category": "tense_normal",
+      "useTag": "dual",
+      "tier": "b2",
+      "desc": "잡음 사이로 호텔 복도 소리가 들리는 휴대용 수신기. 경계심을 높인다.",
+      "effectsOnRecipient": {
+        "trust": 5,
+        "stability": -3,
+        "corruption": -3,
+        "vitality": 2
+      },
+      "effectsOnHeroine": {
+        "trust": 2,
+        "stability": -4,
+        "corruption": -1,
+        "vitality": 0
+      }
+    },
+    "whisper_tape": {
+      "id": "whisper_tape",
+      "name": "속삭임 카세트테이프",
+      "type": "relic",
+      "category": "tense_corrupt",
+      "useTag": "harmful",
+      "tier": "b1",
+      "desc": "낮은 잡음과 객실 문 두드리는 소리가 뒤섞여 녹음된 오래된 검은 테이프.",
+      "effectsOnRecipient": {
+        "trust": 6,
+        "stability": -5,
+        "corruption": 7,
+        "vitality": -2
+      },
+      "effectsOnHeroine": {
+        "trust": -3,
+        "stability": -7,
+        "corruption": 8,
+        "vitality": -4
+      }
+    },
+    "crimson_talisman": {
+      "id": "crimson_talisman",
+      "name": "붉은 벽지 조각",
+      "type": "relic",
+      "category": "tense_corrupt",
+      "useTag": "harmful",
+      "tier": "b2",
+      "desc": "B2 배관실에서 뜯어낸 축축한 붉은 벽지. 뒷면에 희미한 숫자가 적혀 있다.",
+      "effectsOnRecipient": {
+        "trust": 6,
+        "stability": -6,
+        "corruption": 8,
+        "vitality": -3
+      },
+      "effectsOnHeroine": {
+        "trust": -4,
+        "stability": -8,
+        "corruption": 9,
+        "vitality": -5
+      }
+    },
+    "void_mirror": {
+      "id": "void_mirror",
+      "name": "공허의 손거울",
+      "type": "relic",
+      "category": "tense_corrupt",
+      "useTag": "harmful",
+      "tier": "b3",
+      "desc": "B3 심층에서 회수한 금 간 거울. 비친 얼굴이 한 박자 늦게 눈을 깜빡인다.",
+      "effectsOnRecipient": {
+        "trust": 7,
+        "stability": -7,
+        "corruption": 10,
+        "vitality": -3
+      },
+      "effectsOnHeroine": {
+        "trust": -2,
+        "stability": -8,
+        "corruption": 11,
+        "vitality": -4
+      }
+    },
+    "b2_keycard": {
+      "id": "b2_keycard",
+      "name": "B2 승강기 인증 카드키",
+      "type": "key",
+      "persistent": true,
+      "category": "key",
+      "desc": "지하 B1 북쪽 방화벽 너머 B2 승강기를 최초 1회 인증해 영구 개방하는 마그네틱 카드키."
+    },
+    "keycard_b1": {
+      "id": "keycard_b1",
+      "name": "B1 보안 셔터 카드키",
+      "type": "key",
+      "category": "key",
+      "desc": "B1 북쪽 보안 셔터를 열 수 있는 낡은 마그네틱 카드키."
+    },
+    "breaker_fuse_b2": {
+      "id": "breaker_fuse_b2",
+      "name": "고압 승강기 퓨즈",
+      "type": "key",
+      "category": "key",
+      "desc": "B2 심층 배전반에 꽂아 B3(심층 공허 회랑) 엘리베이터 접근을 해금한다."
+    },
+    "almond_can": {
+      "id": "almond_can",
+      "name": "아몬드 워터 캔",
+      "type": "supply",
+      "category": "supply",
+      "desc": "지하에서 가끔 발견되는 미지근한 음료. 마시면 체력(+20)과 정신력(+25)이 회복된다.",
+      "healHp": 20,
+      "healSan": 25
+    }
+  },
+  "quests": [
+    {
+      "id": "q_cn_water",
+      "quadrant": "comfort_normal",
+      "kind": "retrieve",
+      "title": "깨끗한 생수팩 회수",
+      "targetFloor": "backroom_b1",
+      "itemId": "pure_water",
+      "spotId": "b1_vending",
+      "desc": "지하 B1 자판기 구역에 남아 있는 미개봉 생수팩을 회수해 달라.",
+      "offerLine": "지하 B1 구석 자판기 옆에 깨끗한 생수가 남아 있다고 들었어요. 하나만 가져다주실 수 있나요?"
+    },
+    {
+      "id": "q_cn_bookmark",
+      "quadrant": "comfort_normal",
+      "kind": "retrieve",
+      "title": "은빛 책갈피 회수",
+      "targetFloor": "backroom_b1",
+      "itemId": "silver_bookmark",
+      "spotId": "b1_partition",
+      "desc": "지하 B1 칸막이 사무 구역에 떨어진 은빛 책갈피를 찾아 달라.",
+      "offerLine": "혹시 B1 칸막이 구역에서 은빛 책갈피를 보시면 주워다 주세요. 소중한 물건이거든요."
+    },
+    {
+      "id": "q_cn_bulb",
+      "quadrant": "comfort_normal",
+      "kind": "retrieve",
+      "title": "예비 백열전구 회수",
+      "targetFloor": "backroom_b1",
+      "itemId": "warm_bulb",
+      "spotId": "b1_storage",
+      "desc": "지하 B1 비품 창고에서 따뜻한 색의 예비 전구를 챙겨 달라.",
+      "offerLine": "형광등 불빛이 너무 차가워서요. 지하 B1 창고에 남은 백열전구 하나만 구해다 주실래요?"
+    },
+    {
+      "id": "q_cn_b2_elixir",
+      "quadrant": "comfort_normal",
+      "kind": "retrieve",
+      "title": "심층 정제 원액 회수",
+      "targetFloor": "backroom_b2",
+      "itemId": "b2_elixir",
+      "spotId": "b2_alcove",
+      "requiresFloor": "backroom_b2",
+      "goalBonusPct": 30,
+      "desc": "지하 B2 배관 구역 골방에서 맑은 정제 원액을 회수해 달라.",
+      "offerLine": "지하 B2 배관 구역에 아주 맑은 정제 원액이 보관되어 있다고 들었어요. 내려가실 수 있다면 하나 챙겨다 주실래요?"
+    },
+    {
+      "id": "q_cn_spot_carpet",
+      "quadrant": "comfort_normal",
+      "kind": "inspect",
+      "title": "B1 환풍구 상태 확인",
+      "targetFloor": "backroom_b1",
+      "spotId": "b1_vent_spot",
+      "desc": "지하 B1 북동쪽 환풍구에서 이상한 냄새가 올라오는지 확인하고 보고하라.",
+      "offerLine": "지하 B1 환풍구 쪽 공기 순환이 괜찮은지 잠깐만 확인해 주시겠어요?"
+    },
+    {
+      "id": "q_cc_tea",
+      "quadrant": "comfort_corrupt",
+      "kind": "retrieve",
+      "title": "호박색 찻잎 깡통 회수",
+      "targetFloor": "backroom_b1",
+      "itemId": "amber_tea",
+      "spotId": "b1_storage",
+      "desc": "지하 B1에서 달콤한 향을 내는 호박색 찻잎 깡통을 가져다 달라.",
+      "offerLine": "지하 B1 창고 깊숙한 곳에 이상하게 달콤한 찻잎이 있대요… 꼭 마셔보고 싶어요."
+    },
+    {
+      "id": "q_cc_lullaby",
+      "quadrant": "comfort_corrupt",
+      "kind": "retrieve",
+      "title": "태엽 오르골 회수",
+      "targetFloor": "backroom_b2",
+      "itemId": "lullaby_box",
+      "spotId": "b2_alcove",
+      "requiresFloor": "backroom_b2",
+      "desc": "지하 B2 타일 골방에 놓인 태엽 오르골을 회수해 달라.",
+      "offerLine": "B2 구역에 들으면 모든 걱정이 사라지는 오르골이 있대요. 제 방에 두고 싶어요."
+    },
+    {
+      "id": "q_cc_spot_hum",
+      "quadrant": "comfort_corrupt",
+      "kind": "inspect",
+      "title": "공명 형광등 아래 청취",
+      "targetFloor": "backroom_b1",
+      "spotId": "b1_hum_spot",
+      "desc": "지하 B1 중앙의 유독 낮게 우는 형광등 아래에 서서 소리를 기록하라.",
+      "offerLine": "B1 중앙에 유독 포근하게 윙윙거리는 형광등이 있죠? 거기 소리가 어떤지 자세히 듣고 와 주세요."
+    },
+    {
+      "id": "q_tn_log",
+      "quadrant": "tense_normal",
+      "kind": "retrieve",
+      "title": "지하 설비 점검표 회수",
+      "targetFloor": "backroom_b1",
+      "itemId": "maintenance_log",
+      "spotId": "b1_partition",
+      "desc": "지하 B1 보안 구역 인근에서 호텔 설비 점검표를 확보하라.",
+      "offerLine": "이 호텔 구조가 이상해요. B1 구역에 떨어져 있다는 설비 점검표를 꼭 확인해야겠어요."
+    },
+    {
+      "id": "q_tn_radio",
+      "quadrant": "tense_normal",
+      "kind": "retrieve",
+      "title": "무전기 수신기 회수",
+      "targetFloor": "backroom_b2",
+      "itemId": "emergency_radio",
+      "spotId": "b2_valve_room",
+      "requiresFloor": "backroom_b2",
+      "desc": "지하 B2 배관실에서 휴대용 무전기 수신기를 회수하라.",
+      "offerLine": "비상 시 연락 수단이 필요해요. B2 배관실에 무전기가 있다던데 확보해 줄 수 있나요?"
+    },
+    {
+      "id": "q_tn_spot_shutter",
+      "quadrant": "tense_normal",
+      "kind": "inspect",
+      "title": "B1 북쪽 보안 셔터 조사",
+      "targetFloor": "backroom_b1",
+      "spotId": "b1_shutter_spot",
+      "desc": "지하 B1 북쪽 셔터 잠금장치의 긁힌 흔적을 조사하라.",
+      "offerLine": "지하 B1 보안 셔터 쪽에서 긁히는 소리가 났대요. 안에서 누가 열려 한 건지 확인해 주세요."
+    },
+    {
+      "id": "q_tc_tape",
+      "quadrant": "tense_corrupt",
+      "kind": "retrieve",
+      "title": "오래된 카세트테이프 회수",
+      "targetFloor": "backroom_b1",
+      "itemId": "whisper_tape",
+      "spotId": "b1_vending",
+      "allowGrudge": true,
+      "desc": "지하 B1 구역에 떨어져 있다는 검은 카세트테이프를 회수해 달라.",
+      "offerLine": "지하 B1 구석에 검은 카세트테이프가 하나 굴러다닌다고 들었어. 확인할 게 있으니 내게 가져다줄 수 있나?"
+    },
+    {
+      "id": "q_tc_talisman",
+      "quadrant": "tense_corrupt",
+      "kind": "retrieve",
+      "title": "붉은 벽지 조각 회수",
+      "targetFloor": "backroom_b2",
+      "itemId": "crimson_talisman",
+      "spotId": "b2_alcove",
+      "requiresFloor": "backroom_b2",
+      "allowGrudge": true,
+      "goalBonusPct": 30,
+      "desc": "지하 B2 배관실 벽에서 숫자가 적힌 붉은 벽지 조각을 떼어 와 달라.",
+      "offerLine": "B2 배관실에 축축한 붉은 벽지 조각이 붙어 있다고 하더군… 개인적으로 확인할 게 있으니 하나만 떼어다 줘."
+    },
+    {
+      "id": "q_tc_mirror",
+      "quadrant": "tense_corrupt",
+      "kind": "retrieve",
+      "title": "금 간 손거울 회수",
+      "targetFloor": "backroom_b3",
+      "itemId": "void_mirror",
+      "spotId": "b3_altar",
+      "requiresFloor": "backroom_b3",
+      "allowGrudge": true,
+      "goalBonusPct": 35,
+      "desc": "지하 B3 심층 회랑 끝에서 금 간 손거울을 회수해 달라.",
+      "offerLine": "B3 심층에 오래된 손거울이 하나 놓여 있대요. 꼭 확인해 보고 싶은 게 있어서… 가져다주실 수 있나요?"
+    },
+    {
+      "id": "q_tc_spot_abyss",
+      "quadrant": "tense_corrupt",
+      "kind": "inspect",
+      "title": "B2 붉은 비상등 구역 조사",
+      "targetFloor": "backroom_b2",
+      "spotId": "b2_red_spot",
+      "requiresFloor": "backroom_b2",
+      "allowGrudge": true,
+      "goalBonusPct": 25,
+      "desc": "지하 B2 붉은 비상등 구역의 벽면 흔적을 확인하고 돌아오라.",
+      "offerLine": "B2 붉은 비상등 아래 벽에 뭔가가 적혀 있다더군. 직접 보고 내용만 알려 줘."
+    }
+  ],
+  "fsmRules": {
+    "defaultRule": {
+      "enabledV2": false,
+      "goal": null,
+      "vulnerability": {
+        "tag": "personal_item",
+        "label": "개인 소지품",
+        "sabotageLog": "소지품이 어지럽혀진 흔적이 발견되었다."
+      },
+      "purifyRule": "STANDARD",
+      "traits": {},
+      "watchers": [],
+      "cardkeyRule": {
+        "minTrust": 70,
+        "minConsecutiveQuests": 0,
+        "effects": [
+          {
+            "op": "transferCardkey"
+          }
+        ]
+      },
+      "questPolicy": {
+        "CALM": [
+          "comfort"
+        ],
+        "TENSE": [
+          "tense"
+        ],
+        "OBSESSED": [
+          "corrupt"
+        ],
+        "CORRUPTED": [
+          "corrupt"
+        ],
+        "MUTATED": [
+          "corrupt"
+        ]
+      },
+      "questEffects": {
+        "comfort": {
+          "success": [
+            {
+              "stat": "goalProgress",
+              "min": 2,
+              "max": 3
+            },
+            {
+              "stat": "trust",
+              "min": 2,
+              "max": 4
+            },
+            {
+              "stat": "stability",
+              "min": 1,
+              "max": 2
+            }
+          ],
+          "fail": [
+            {
+              "stat": "stability",
+              "min": -3,
+              "max": -1
+            },
+            {
+              "stat": "trust",
+              "min": -3,
+              "max": -1
+            }
+          ]
+        },
+        "tense": {
+          "success": [
+            {
+              "stat": "goalProgress",
+              "min": 2,
+              "max": 3
+            },
+            {
+              "stat": "trust",
+              "min": 1,
+              "max": 3
+            }
+          ],
+          "fail": [
+            {
+              "stat": "stability",
+              "min": -4,
+              "max": -2
+            },
+            {
+              "stat": "trust",
+              "min": -3,
+              "max": -1
+            }
+          ]
+        },
+        "corrupt": {
+          "success": [
+            {
+              "stat": "goalProgress",
+              "min": 3,
+              "max": 4
+            },
+            {
+              "stat": "corruption",
+              "min": 3,
+              "max": 5
+            },
+            {
+              "stat": "trust",
+              "min": 1,
+              "max": 3
+            }
+          ],
+          "fail": [
+            {
+              "stat": "stability",
+              "min": -4,
+              "max": -2
+            },
+            {
+              "stat": "trust",
+              "min": -3,
+              "max": -1
+            }
+          ]
+        }
+      },
+      "eventHandlers": {
+        "RECEIVED_NPC_GIFT": [
+          {
+            "states": [
+              "CALM",
+              "TENSE",
+              "OBSESSED",
+              "CORRUPTED",
+              "MUTATED"
+            ],
+            "effects": [
+              {
+                "affinity": "withActor",
+                "min": 2,
+                "max": 4
+              },
+              {
+                "stat": "stability",
+                "min": 2,
+                "max": 4
+              }
+            ]
+          }
+        ],
+        "RECEIVED_MINOR_DAMAGE": [
+          {
+            "states": [
+              "CALM",
+              "TENSE",
+              "OBSESSED",
+              "CORRUPTED",
+              "MUTATED"
+            ],
+            "effects": [
+              {
+                "affinity": "withActor",
+                "min": -4,
+                "max": -2
+              },
+              {
+                "stat": "stability",
+                "min": -3,
+                "max": -1
+              }
+            ]
+          }
+        ],
+        "RECEIVED_CRITICAL_SABOTAGE": [
+          {
+            "states": [
+              "CALM",
+              "TENSE",
+              "OBSESSED",
+              "CORRUPTED",
+              "MUTATED"
+            ],
+            "effects": [
+              {
+                "stat": "corruption",
+                "min": 15,
+                "max": 25
+              },
+              {
+                "stat": "goalProgress",
+                "min": -35,
+                "max": -20
+              }
+            ]
+          }
+        ]
+      },
+      "endings": []
+    },
+    "characters": {
+      "guest_303": {
+        "enabledV2": true,
+        "boardHeader": "N4",
+        "goal": {
+          "id": "hotel_map",
+          "label": "호텔 지도 완성",
+          "max": 100
+        },
+        "vulnerability": {
+          "tag": "map_blueprint",
+          "label": "호텔 지도 도면",
+          "sabotageLog": "미아(303호)가 그려두던 호텔 지도 도면이 누군가에 의해 갈기갈기 찢겨 있었다."
+        },
+        "purifyRule": "STRICT_NPC_ONLY",
+        "traits": {
+          "CARE": {
+            "boardRefs": [
+              "N93",
+              "N94",
+              "N110"
+            ],
+            "activeStates": [
+              "CALM",
+              "IMMUNE_STAY"
+            ],
+            "triggers": [
+              "HOSTILE_PEER",
+              "LOW_VITALITY_PEER"
+            ],
+            "action": "CARE_SOCIAL",
+            "selfEffects": [
+              {
+                "stat": "stability",
+                "min": 1,
+                "max": 2
+              }
+            ]
+          },
+          "INTELLECT": {
+            "boardRefs": [
+              "N52"
+            ],
+            "activeStates": [
+              "OBSESSED",
+              "CORRUPTED",
+              "MUTATED"
+            ],
+            "escalateChance": 0.5,
+            "targetRule": "LOWEST_AFFINITY",
+            "action": "AUTONOMOUS_LETHAL",
+            "effects": [
+              {
+                "op": "enqueueLethalWindow",
+                "turns": 3
+              }
+            ]
+          }
+        },
+        "watchers": [
+          {
+            "id": "mia_map_drop_10",
+            "boardRefs": [
+              "N75",
+              "N76"
+            ],
+            "metric": "goalDrop",
+            "step": 10,
+            "states": [
+              "CALM",
+              "TENSE",
+              "OBSESSED",
+              "CORRUPTED",
+              "MUTATED"
+            ],
+            "effects": [
+              {
+                "stat": "corruption",
+                "min": 5,
+                "max": 8
+              },
+              {
+                "stat": "stability",
+                "min": -9,
+                "max": -6
+              }
+            ]
+          }
+        ],
+        "cardkeyRule": {
+          "boardRefs": [
+            "N107",
+            "N114",
+            "N118"
+          ],
+          "minTrust": 80,
+          "minConsecutiveQuests": 3,
+          "effects": [
+            {
+              "op": "transferCardkey"
+            }
+          ]
+        },
+        "questPolicy": {
+          "CALM": [
+            "comfort"
+          ],
+          "TENSE": [
+            "tense"
+          ],
+          "OBSESSED": [
+            "malicious"
+          ],
+          "CORRUPTED": [
+            "malicious"
+          ],
+          "MUTATED": [
+            "malicious"
+          ]
+        },
+        "questEffects": {
+          "comfort": {
+            "boardRefs": [
+              "N92",
+              "N101",
+              "N108",
+              "N102",
+              "N109"
+            ],
+            "success": [
+              {
+                "stat": "goalProgress",
+                "min": 1,
+                "max": 2
+              },
+              {
+                "stat": "trust",
+                "min": 2,
+                "max": 4
+              }
+            ],
+            "fail": [
+              {
+                "stat": "stability",
+                "min": -3,
+                "max": -1
+              },
+              {
+                "stat": "trust",
+                "min": -3,
+                "max": -1
+              }
+            ]
+          },
+          "tense": {
+            "boardRefs": [
+              "N28",
+              "N29",
+              "N10",
+              "N27",
+              "N5"
+            ],
+            "success": [
+              {
+                "stat": "goalProgress",
+                "min": 1,
+                "max": 2
+              },
+              {
+                "stat": "stability",
+                "min": 2,
+                "max": 4
+              },
+              {
+                "stat": "trust",
+                "min": 1,
+                "max": 2
+              }
+            ],
+            "fail": [
+              {
+                "stat": "goalProgress",
+                "min": -2,
+                "max": -1
+              },
+              {
+                "stat": "stability",
+                "min": -5,
+                "max": -2
+              },
+              {
+                "stat": "trust",
+                "min": -4,
+                "max": -1
+              }
+            ]
+          },
+          "malicious": {
+            "boardRefs": [
+              "N53",
+              "N26",
+              "N17",
+              "N27",
+              "N5",
+              "N36"
+            ],
+            "success": [
+              {
+                "stat": "goalProgress",
+                "min": 3,
+                "max": 4
+              },
+              {
+                "stat": "trust",
+                "min": 1,
+                "max": 2
+              },
+              {
+                "op": "enqueueLethalWindow",
+                "turns": 3
+              }
+            ],
+            "fail": [
+              {
+                "stat": "goalProgress",
+                "min": -2,
+                "max": -1
+              },
+              {
+                "stat": "stability",
+                "min": -5,
+                "max": -2
+              },
+              {
+                "stat": "trust",
+                "min": -4,
+                "max": -1
+              }
+            ]
+          }
+        },
+        "eventHandlers": {
+          "RECEIVED_MINOR_DAMAGE": [
+            {
+              "boardRefs": [
+                "N54",
+                "N37"
+              ],
+              "states": [
+                "CALM",
+                "TENSE",
+                "OBSESSED",
+                "CORRUPTED",
+                "MUTATED"
+              ],
+              "effects": [
+                {
+                  "affinity": "withActor",
+                  "min": -2,
+                  "max": -1
+                },
+                {
+                  "stat": "stability",
+                  "min": -2,
+                  "max": -1
+                },
+                {
+                  "stat": "goalProgress",
+                  "min": -2,
+                  "max": -1
+                }
+              ]
+            }
+          ],
+          "RECEIVED_CRITICAL_SABOTAGE": [
+            {
+              "boardRefs": [
+                "N73",
+                "N91"
+              ],
+              "states": [
+                "CALM",
+                "TENSE",
+                "OBSESSED",
+                "CORRUPTED",
+                "MUTATED"
+              ],
+              "effects": [
+                {
+                  "stat": "corruption",
+                  "min": 20,
+                  "max": 40
+                },
+                {
+                  "stat": "goalProgress",
+                  "min": -80,
+                  "max": -45
+                }
+              ]
+            }
+          ],
+          "RECEIVED_NPC_GIFT": [
+            {
+              "boardRefs": [
+                "N55",
+                "N56"
+              ],
+              "states": [
+                "CALM",
+                "TENSE",
+                "IMMUNE_STAY"
+              ],
+              "effects": [
+                {
+                  "affinity": "withActor",
+                  "min": 2,
+                  "max": 3
+                },
+                {
+                  "stat": "goalProgress",
+                  "min": 1,
+                  "max": 2
+                },
+                {
+                  "stat": "stability",
+                  "min": 2,
+                  "max": 5
+                }
+              ]
+            },
+            {
+              "boardRefs": [
+                "N72",
+                "N71"
+              ],
+              "states": [
+                "OBSESSED",
+                "CORRUPTED",
+                "MUTATED"
+              ],
+              "effects": [
+                {
+                  "stat": "corruption",
+                  "min": -4,
+                  "max": -3
+                },
+                {
+                  "affinity": "withActor",
+                  "min": 1,
+                  "max": 2
+                }
+              ]
+            }
+          ],
+          "RECEIVED_PLAYER_GIFT": [
+            {
+              "boardRefs": [
+                "N65",
+                "N51"
+              ],
+              "states": [
+                "OBSESSED",
+                "CORRUPTED",
+                "MUTATED"
+              ],
+              "effects": [
+                {
+                  "op": "grantSupplyToPlayer",
+                  "itemId": "almond_can"
+                }
+              ]
+            }
+          ],
+          "LETHAL_WINDOW_RESOLVED": [
+            {
+              "boardRefs": [
+                "N36",
+                "N35",
+                "N24"
+              ],
+              "whenOutcome": "DEATH",
+              "effects": [
+                {
+                  "stat": "goalProgress",
+                  "min": 5,
+                  "max": 6
+                },
+                {
+                  "stat": "trust",
+                  "min": 1,
+                  "max": 3
+                }
+              ]
+            },
+            {
+              "boardRefs": [
+                "N36",
+                "N46",
+                "N45"
+              ],
+              "whenOutcome": "SURVIVE",
+              "effects": [
+                {
+                  "stat": "goalProgress",
+                  "min": -2,
+                  "max": -1
+                },
+                {
+                  "stat": "stability",
+                  "min": -4,
+                  "max": -1
+                }
+              ]
+            }
+          ],
+          "PURIFIED_FROM_CORRUPTION": [
+            {
+              "boardRefs": [
+                "N25",
+                "N16"
+              ],
+              "whenKillCountAtLeast": 1,
+              "effects": [
+                {
+                  "op": "triggerSuicide"
+                }
+              ]
+            },
+            {
+              "boardRefs": [
+                "N34",
+                "N23"
+              ],
+              "whenKillCountEquals": 0,
+              "effects": [
+                {
+                  "op": "returnToNormal"
+                }
+              ]
+            }
+          ]
+        },
+        "endings": [
+          {
+            "id": "MIA_TRUE_STAY",
+            "boardRefs": [
+              "N115",
+              "N116"
+            ],
+            "priority": 1,
+            "terminalMode": "individual",
+            "condition": {
+              "goalAtLeast": 100,
+              "minTrust": 100,
+              "requireMaxAffinityLivingPeer": true
+            },
+            "title": "완성된 지도 · 영구 면역 잔류",
+            "effects": [
+              {
+                "op": "grantPermanentImmunity"
+              }
+            ]
+          },
+          {
+            "id": "MIA_FORCED_CURTAIN_CALL",
+            "boardRefs": [
+              "N82",
+              "N83",
+              "N90"
+            ],
+            "priority": 2,
+            "terminalMode": "curtain_call",
+            "condition": {
+              "goalAtLeast": 100,
+              "states": [
+                "OBSESSED",
+                "CORRUPTED",
+                "MUTATED"
+              ]
+            },
+            "title": "강제 커튼콜 — 미아 엔딩",
+            "summary": "뒤틀린 집착으로 완성된 호텔 지도가 건물 전체의 통로를 덮어쓰기 시작했다. 미아는 당신과 유나를 데리고 영원히 끝나지 않는 노란 복도 속으로 막을 내린다.",
+            "effects": [
+              {
+                "op": "forcedCurtainCall",
+                "endingId": "MIA_FORCED_CURTAIN_CALL"
+              }
+            ]
+          },
+          {
+            "id": "MIA_DISTRUST_RESET",
+            "boardRefs": [
+              "N48",
+              "N38"
+            ],
+            "priority": 3,
+            "terminalMode": "individual",
+            "condition": {
+              "goalAtLeast": 100,
+              "states": [
+                "TENSE"
+              ]
+            },
+            "title": "불신 — 초기 스탯 리셋",
+            "effects": [
+              {
+                "op": "resetToInitialStats"
+              }
+            ]
+          },
+          {
+            "id": "MIA_HEAL_HEROINE_VANISH",
+            "boardRefs": [
+              "N84",
+              "N85"
+            ],
+            "priority": 4,
+            "terminalMode": "individual",
+            "condition": {
+              "goalAtLeast": 100,
+              "states": [
+                "CALM"
+              ]
+            },
+            "title": "기억 회복 — 유나 대폭 회복 및 미아 실종",
+            "effects": [
+              {
+                "op": "healHeroineLarge",
+                "amount": 45
+              },
+              {
+                "op": "vanish"
+              }
+            ]
+          }
+        ]
+      },
+      "guest_302": {
+        "enabledV2": true,
+        "boardHeader": "N1",
+        "goal": {
+          "id": "past_truth",
+          "label": "생전 회상 진행",
+          "max": 100
+        },
+        "vulnerability": {
+          "tag": "memory_keepsake",
+          "label": "생전 추억·야간 관찰 메모",
+          "sabotageLog": "레이(302호)의 생전 추억 기록과 야간 관찰 메모가 처참하게 훼손되었다."
+        },
+        "purifyRule": "STANDARD",
+        "traits": {
+          "SENSITIVE": {
+            "boardRefs": [
+              "N40",
+              "N30"
+            ],
+            "activeStates": [
+              "TENSE",
+              "CORRUPTED"
+            ],
+            "onTasteProbeEffects": [
+              {
+                "stat": "corruption",
+                "min": 1,
+                "max": 4
+              },
+              {
+                "stat": "goalProgress",
+                "min": -6,
+                "max": -1
+              }
+            ]
+          }
+        },
+        "watchers": [
+          {
+            "id": "ray_memory_gain_20",
+            "boardRefs": [
+              "N11",
+              "N18"
+            ],
+            "metric": "goalGain",
+            "step": 20,
+            "states": [
+              "CALM",
+              "TENSE",
+              "OBSESSED",
+              "CORRUPTED",
+              "MUTATED"
+            ],
+            "effects": [
+              {
+                "stat": "stability",
+                "min": -10,
+                "max": -10
+              },
+              {
+                "affinity": "aoeAll",
+                "min": -5,
+                "max": -5
+              }
+            ]
+          }
+        ],
+        "cardkeyRule": {
+          "minTrust": 75,
+          "minConsecutiveQuests": 2,
+          "provisional": true,
+          "effects": [
+            {
+              "op": "transferCardkey"
+            }
+          ]
+        },
+        "questPolicy": {
+          "CALM": [
+            "comfort",
+            "gift_highest_positive"
+          ],
+          "TENSE": [
+            "tense"
+          ],
+          "OBSESSED": [
+            "corrupt"
+          ],
+          "CORRUPTED": [
+            "corrupt",
+            "probe_taste_revenge"
+          ],
+          "HOSTILE_TARGET": [
+            "probe_taste",
+            "harm_target"
+          ]
+        },
+        "questEffects": {
+          "comfort": {
+            "boardRefs": [
+              "N41",
+              "N19",
+              "N12",
+              "N20",
+              "N13"
+            ],
+            "success": [
+              {
+                "stat": "goalProgress",
+                "min": 3,
+                "max": 4
+              },
+              {
+                "stat": "trust",
+                "min": 1,
+                "max": 3
+              },
+              {
+                "stat": "stability",
+                "min": 1,
+                "max": 2
+              }
+            ],
+            "fail": [
+              {
+                "stat": "stability",
+                "min": -5,
+                "max": -1
+              },
+              {
+                "stat": "corruption",
+                "min": 1,
+                "max": 2
+              }
+            ]
+          },
+          "gift_highest_positive": {
+            "boardRefs": [
+              "N42",
+              "N19",
+              "N12",
+              "N20",
+              "N13"
+            ],
+            "success": [
+              {
+                "stat": "goalProgress",
+                "min": 3,
+                "max": 4
+              },
+              {
+                "stat": "trust",
+                "min": 1,
+                "max": 3
+              },
+              {
+                "stat": "stability",
+                "min": 1,
+                "max": 2
+              }
+            ],
+            "fail": [
+              {
+                "stat": "stability",
+                "min": -5,
+                "max": -1
+              },
+              {
+                "stat": "corruption",
+                "min": 1,
+                "max": 2
+              }
+            ]
+          },
+          "tense": {
+            "boardRefs": [
+              "N58",
+              "N67",
+              "N86",
+              "N57",
+              "N39"
+            ],
+            "provisional": true,
+            "success": [
+              {
+                "stat": "goalProgress",
+                "min": 2,
+                "max": 3
+              },
+              {
+                "stat": "stability",
+                "min": 1,
+                "max": 3
+              },
+              {
+                "stat": "trust",
+                "min": 1,
+                "max": 2
+              }
+            ],
+            "fail": [
+              {
+                "stat": "stability",
+                "min": -4,
+                "max": -2
+              },
+              {
+                "stat": "trust",
+                "min": -3,
+                "max": -1
+              }
+            ]
+          },
+          "corrupt": {
+            "boardRefs": [
+              "N106",
+              "N113",
+              "N120",
+              "N112",
+              "N119"
+            ],
+            "provisional": true,
+            "success": [
+              {
+                "stat": "goalProgress",
+                "min": 3,
+                "max": 5
+              },
+              {
+                "stat": "corruption",
+                "min": 2,
+                "max": 4
+              },
+              {
+                "stat": "trust",
+                "min": 1,
+                "max": 2
+              }
+            ],
+            "fail": [
+              {
+                "stat": "stability",
+                "min": -4,
+                "max": -2
+              },
+              {
+                "stat": "corruption",
+                "min": 2,
+                "max": 4
+              },
+              {
+                "stat": "trust",
+                "min": -3,
+                "max": -1
+              }
+            ]
+          },
+          "probe_taste": {
+            "boardRefs": [
+              "N80",
+              "N69",
+              "N63",
+              "N44",
+              "N64",
+              "N33"
+            ],
+            "success": [
+              {
+                "stat": "trust",
+                "min": 1,
+                "max": 3
+              },
+              {
+                "stat": "stability",
+                "min": -4,
+                "max": -1
+              },
+              {
+                "stat": "goalProgress",
+                "min": 1,
+                "max": 3
+              },
+              {
+                "op": "unlockTasteOf"
+              }
+            ],
+            "fail": [
+              {
+                "stat": "trust",
+                "min": -4,
+                "max": -1
+              },
+              {
+                "stat": "goalProgress",
+                "min": -3,
+                "max": -1
+              }
+            ]
+          },
+          "probe_taste_revenge": {
+            "boardRefs": [
+              "N88",
+              "N87",
+              "N96",
+              "N95",
+              "N103",
+              "N104",
+              "N117"
+            ],
+            "provisional": true,
+            "success": [
+              {
+                "stat": "trust",
+                "min": 1,
+                "max": 3
+              },
+              {
+                "op": "unlockTasteOf"
+              }
+            ],
+            "fail": [
+              {
+                "stat": "trust",
+                "min": -3,
+                "max": -1
+              },
+              {
+                "stat": "stability",
+                "min": -3,
+                "max": -1
+              }
+            ]
+          },
+          "harm_target": {
+            "boardRefs": [
+              "N80",
+              "N81",
+              "N70",
+              "N89",
+              "N99",
+              "N100"
+            ],
+            "success": [
+              {
+                "stat": "corruption",
+                "min": -5,
+                "max": -3
+              },
+              {
+                "stat": "goalProgress",
+                "min": 1,
+                "max": 2
+              }
+            ],
+            "fail": [
+              {
+                "stat": "goalProgress",
+                "min": 4,
+                "max": 6
+              }
+            ]
+          },
+          "lethal_target": {
+            "boardRefs": [
+              "N14",
+              "N8",
+              "N9",
+              "N15",
+              "N33"
+            ],
+            "success": [
+              {
+                "stat": "trust",
+                "min": 3,
+                "max": 5
+              },
+              {
+                "stat": "goalProgress",
+                "min": -4,
+                "max": -4
+              }
+            ],
+            "fail": [
+              {
+                "stat": "trust",
+                "min": -4,
+                "max": -1
+              },
+              {
+                "stat": "goalProgress",
+                "min": -3,
+                "max": -1
+              }
+            ]
+          }
+        },
+        "eventHandlers": {
+          "RECEIVED_NPC_GIFT": [
+            {
+              "boardRefs": [
+                "N88",
+                "N105",
+                "N111"
+              ],
+              "states": [
+                "CORRUPTED",
+                "MUTATED"
+              ],
+              "effects": [
+                {
+                  "affinity": "withActor",
+                  "min": -8,
+                  "max": -4
+                },
+                {
+                  "stat": "stability",
+                  "min": 3,
+                  "max": 6
+                },
+                {
+                  "stat": "goalProgress",
+                  "min": 5,
+                  "max": 6
+                }
+              ]
+            },
+            {
+              "boardRefs": [
+                "N61",
+                "N50",
+                "N43",
+                "N32"
+              ],
+              "states": [
+                "CALM",
+                "TENSE",
+                "OBSESSED"
+              ],
+              "effects": [
+                {
+                  "affinity": "withActor",
+                  "min": 3,
+                  "max": 4
+                }
+              ],
+              "whenKnowsActorTaste": [
+                {
+                  "affinity": "withActor",
+                  "min": 4,
+                  "max": 7
+                },
+                {
+                  "op": "triggerHighAffinitySocial"
+                }
+              ]
+            }
+          ],
+          "RECEIVED_HIGH_AFFINITY_SOCIAL": [
+            {
+              "boardRefs": [
+                "N6",
+                "N2"
+              ],
+              "states": [
+                "CALM",
+                "TENSE",
+                "OBSESSED",
+                "CORRUPTED",
+                "MUTATED"
+              ],
+              "effects": [
+                {
+                  "affinity": "withActor",
+                  "min": 7,
+                  "max": 9
+                },
+                {
+                  "stat": "goalProgress",
+                  "min": -8,
+                  "max": -5
+                }
+              ]
+            }
+          ],
+          "WITNESSED_PEER_CRISIS": [
+            {
+              "boardRefs": [
+                "N78",
+                "N77"
+              ],
+              "states": [
+                "CALM",
+                "TENSE"
+              ],
+              "crisisKinds": [
+                "DEAD",
+                "VANISHED",
+                "CORRUPTED"
+              ],
+              "effects": [
+                {
+                  "stat": "goalProgress",
+                  "min": 5,
+                  "max": 7
+                },
+                {
+                  "stat": "trust",
+                  "min": -5,
+                  "max": -3
+                }
+              ]
+            }
+          ],
+          "RECEIVED_MINOR_DAMAGE": [
+            {
+              "boardRefs": [
+                "N68",
+                "N49",
+                "N62"
+              ],
+              "states": [
+                "CALM",
+                "TENSE",
+                "OBSESSED",
+                "CORRUPTED",
+                "MUTATED"
+              ],
+              "effects": [
+                {
+                  "affinity": "withActor",
+                  "min": -5,
+                  "max": -3
+                },
+                {
+                  "stat": "goalProgress",
+                  "min": -9,
+                  "max": -4
+                }
+              ]
+            }
+          ],
+          "RECEIVED_CRITICAL_SABOTAGE": [
+            {
+              "boardRefs": [
+                "N31",
+                "N21",
+                "N22",
+                "N14"
+              ],
+              "states": [
+                "CALM",
+                "TENSE",
+                "OBSESSED",
+                "CORRUPTED",
+                "MUTATED"
+              ],
+              "effects": [
+                {
+                  "stat": "corruption",
+                  "min": 50,
+                  "max": 60
+                },
+                {
+                  "stat": "goalProgress",
+                  "min": -70,
+                  "max": -40
+                }
+              ],
+              "whenKnowsActorTaste": [
+                {
+                  "op": "triggerRetaliationQuest",
+                  "questType": "lethal_target"
+                }
+              ]
+            }
+          ],
+          "DETECTED_TASTE_PROBE": [
+            {
+              "boardRefs": [
+                "N40",
+                "N30"
+              ],
+              "states": [
+                "TENSE",
+                "CORRUPTED"
+              ],
+              "effects": [
+                {
+                  "stat": "corruption",
+                  "min": 1,
+                  "max": 4
+                },
+                {
+                  "stat": "goalProgress",
+                  "min": -6,
+                  "max": -1
+                }
+              ]
+            }
+          ]
+        },
+        "endings": [
+          {
+            "id": "RAY_OBSESSION_ENDING",
+            "boardRefs": [
+              "N97",
+              "N98"
+            ],
+            "priority": 1,
+            "terminalMode": "curtain_call",
+            "condition": {
+              "states": [
+                "TENSE",
+                "OBSESSED",
+                "CORRUPTED",
+                "MUTATED"
+              ],
+              "minPeerAffinity": 85
+            },
+            "title": "회상 포기, 집착 — 레이 엔딩",
+            "summary": "레이는 고통스러운 생전의 기억을 되찾기를 완전히 포기하고, 호텔 안에 남은 유일한 온기에 영원히 매달리기로 결심한다.",
+            "effects": [
+              {
+                "op": "forcedCurtainCall",
+                "endingId": "RAY_OBSESSION_ENDING"
+              }
+            ]
+          },
+          {
+            "id": "RAY_MEMORY_VANISH",
+            "boardRefs": [
+              "N7",
+              "N3"
+            ],
+            "priority": 2,
+            "terminalMode": "individual",
+            "condition": {
+              "goalAtLeast": 100
+            },
+            "title": "회상 100% — 레이 실종",
+            "effects": [
+              {
+                "op": "vanish"
+              }
+            ]
+          }
+        ]
+      },
+      "staff_front": {
+        "enabledV2": true,
+        "goal": {
+          "id": "guest_ledger",
+          "label": "투숙객 안부 정리",
+          "max": 100
+        },
+        "vulnerability": {
+          "tag": "front_ledger",
+          "label": "1F 프론트 숙박부",
+          "sabotageLog": "1F 프론트 숙박부의 최근 페이지가 뜯겨 나가 있었다."
+        },
+        "purifyRule": "STANDARD",
+        "traits": {},
+        "watchers": [],
+        "cardkeyRule": {
+          "minTrust": 65,
+          "minConsecutiveQuests": 2,
+          "effects": [
+            {
+              "op": "transferCardkey"
+            }
+          ]
+        },
+        "questPolicy": {
+          "CALM": [
+            "comfort"
+          ],
+          "TENSE": [
+            "tense"
+          ],
+          "OBSESSED": [
+            "corrupt"
+          ],
+          "CORRUPTED": [
+            "corrupt"
+          ],
+          "MUTATED": [
+            "corrupt"
+          ]
+        },
+        "questEffects": {
+          "comfort": {
+            "success": [
+              {
+                "stat": "goalProgress",
+                "min": 2,
+                "max": 3
+              },
+              {
+                "stat": "trust",
+                "min": 2,
+                "max": 4
+              },
+              {
+                "stat": "stability",
+                "min": 1,
+                "max": 2
+              }
+            ],
+            "fail": [
+              {
+                "stat": "stability",
+                "min": -3,
+                "max": -1
+              },
+              {
+                "stat": "trust",
+                "min": -3,
+                "max": -1
+              }
+            ]
+          },
+          "tense": {
+            "success": [
+              {
+                "stat": "goalProgress",
+                "min": 2,
+                "max": 3
+              },
+              {
+                "stat": "trust",
+                "min": 1,
+                "max": 3
+              }
+            ],
+            "fail": [
+              {
+                "stat": "stability",
+                "min": -4,
+                "max": -2
+              },
+              {
+                "stat": "trust",
+                "min": -3,
+                "max": -1
+              }
+            ]
+          },
+          "corrupt": {
+            "success": [
+              {
+                "stat": "goalProgress",
+                "min": 3,
+                "max": 4
+              },
+              {
+                "stat": "corruption",
+                "min": 3,
+                "max": 5
+              },
+              {
+                "stat": "trust",
+                "min": 1,
+                "max": 3
+              }
+            ],
+            "fail": [
+              {
+                "stat": "stability",
+                "min": -4,
+                "max": -2
+              },
+              {
+                "stat": "trust",
+                "min": -3,
+                "max": -1
+              }
+            ]
+          }
+        },
+        "eventHandlers": {
+          "RECEIVED_NPC_GIFT": [
+            {
+              "states": [
+                "CALM",
+                "TENSE",
+                "OBSESSED",
+                "CORRUPTED",
+                "MUTATED"
+              ],
+              "effects": [
+                {
+                  "affinity": "withActor",
+                  "min": 2,
+                  "max": 4
+                },
+                {
+                  "stat": "stability",
+                  "min": 2,
+                  "max": 4
+                }
+              ]
+            }
+          ],
+          "RECEIVED_MINOR_DAMAGE": [
+            {
+              "states": [
+                "CALM",
+                "TENSE",
+                "OBSESSED",
+                "CORRUPTED",
+                "MUTATED"
+              ],
+              "effects": [
+                {
+                  "affinity": "withActor",
+                  "min": -4,
+                  "max": -2
+                },
+                {
+                  "stat": "stability",
+                  "min": -3,
+                  "max": -1
+                }
+              ]
+            }
+          ],
+          "RECEIVED_CRITICAL_SABOTAGE": [
+            {
+              "states": [
+                "CALM",
+                "TENSE",
+                "OBSESSED",
+                "CORRUPTED",
+                "MUTATED"
+              ],
+              "effects": [
+                {
+                  "stat": "corruption",
+                  "min": 15,
+                  "max": 25
+                },
+                {
+                  "stat": "goalProgress",
+                  "min": -35,
+                  "max": -20
+                }
+              ]
+            }
+          ]
+        },
+        "endings": [],
+        "isNeutralHelper": true
+      }
+    }
+  },
+  "mapDisplayNames": {
+    "lobby": "1F 로비",
+    "hotel_3f": "3F 복도",
+    "room_404": "404호",
+    "room_302": "302호",
+    "room_303": "303호",
+    "room_402": "402호",
+    "room_504": "504호",
+    "room_701": "701호",
+    "backroom_b1": "지하 B1",
+    "hotel_4f": "4F 복도",
+    "hotel_5f": "5F 복도",
+    "hotel_7f": "7F 복도",
+    "outdoor": "야외 도로",
+    "b1_hub": "지하 B1 · 중앙 허브",
+    "b1_east": "지하 B1 · 동쪽 기둥 홀·미로",
+    "b1_south": "지하 B1 · 남쪽 방-방 구역",
+    "b1_north": "지하 B1 · 북쪽 고천장 통로 (B2 승강기)",
+    "b2_lift": "지하 B2 · 복귀 승강기 안전구역",
+    "b2_west": "지하 B2 · 서쪽 배관실",
+    "b2_east": "지하 B2 · 동쪽 배관실",
+    "b2_red": "지하 B2 · 북쪽 붉은 비상등 구역",
+    "b3_corridor": "지하 B3 · 심층 공허 회랑"
+  },
+  "locations": {
+    "lobby": {
+      "id": "lobby",
+      "zone": "hotel",
+      "name": "호텔 1F · 로비",
+      "desc": "테라조 석재 프론트 데스크와 낮은 라운지 소파가 놓인 고요한 1층 로비다. 정문 유리 너머로 네온 간판이 켜진 밤거리와 횡단보도가 보인다.",
+      "hasElevator": true,
+      "hasStairs": true,
+      "canGoOutdoor": true,
+      "rooms": []
+    },
+    "outdoor": {
+      "id": "outdoor",
+      "zone": "hotel",
+      "name": "호텔 앞 · 야외 도로 (현대도시 1블록)",
+      "desc": "젖은 아스팔트 도로와 화려한 빌딩 쇼윈도, 가로등이 줄지어 있지만 지나가는 행인이나 자동차는 단 한 대도 없다. GRAND HOTEL 간판만이 등 뒤에서 조용히 빛난다.",
+      "canReturnLobby": true
+    },
+    "hotel_3f": {
+      "id": "hotel_3f",
+      "zone": "hotel",
+      "name": "호텔 3F · 객실 복도",
+      "desc": "따뜻한 벽등이 길게 늘어선 3층 복도. 맞은편에 302호(레이)와 303호(미아)의 원목 문이 마주 보고 있다. 복도 끝에는 어두운 나선형 비상계단 문이 있다.",
+      "hasElevator": true,
+      "hasStairs": true,
+      "rooms": [
+        {
+          "roomId": "room_302",
+          "roomNumber": "302",
+          "label": "302호 (레이)"
+        },
+        {
+          "roomId": "room_303",
+          "roomNumber": "303",
+          "label": "303호 (미아)"
+        }
+      ]
+    },
+    "hotel_4f": {
+      "id": "hotel_4f",
+      "zone": "hotel",
+      "name": "호텔 4F · 객실 복도",
+      "desc": "짙은 버건디 카펫이 깔린 4층 복도. 402호(루나)와 당신·유나가 머무는 404호 문이 자리하고 있다.",
+      "hasElevator": true,
+      "hasStairs": true,
+      "rooms": [
+        {
+          "roomId": "room_402",
+          "roomNumber": "402",
+          "label": "402호 (루나)"
+        },
+        {
+          "roomId": "room_404",
+          "roomNumber": "404",
+          "label": "404호 (유나 / 내 방)"
+        }
+      ]
+    },
+    "hotel_5f": {
+      "id": "hotel_5f",
+      "zone": "hotel",
+      "name": "호텔 5F · 객실 복도",
+      "desc": "벽등 간격이 약간 더 어둡고 서늘한 5층 복도. 바닥 아래에서 아주 희미한 저주파 진동이 올라오는 듯하다. 504호(노아)의 문이 보인다.",
+      "hasElevator": true,
+      "hasStairs": true,
+      "rooms": [
+        {
+          "roomId": "room_504",
+          "roomNumber": "504",
+          "label": "504호 (노아)"
+        }
+      ]
+    },
+    "hotel_7f": {
+      "id": "hotel_7f",
+      "zone": "hotel",
+      "name": "호텔 7F · 고층 복도",
+      "desc": "형광등과 벽등이 가끔 미세하게 깜빡이는 어두운 7층 고층 복도. 복도 끝 701호(하나)의 문이 닫혀 있다.",
+      "hasElevator": true,
+      "hasStairs": true,
+      "rooms": [
+        {
+          "roomId": "room_701",
+          "roomNumber": "701",
+          "label": "701호 (하나)"
+        }
+      ]
+    },
+    "room_404": {
+      "id": "room_404",
+      "zone": "room",
+      "roomNumber": "404",
+      "corridorMapId": "hotel_4f",
+      "ownerNpcId": "heroine",
+      "hasRestBed": true,
+      "name": "호텔 4F · 404호 (유나)",
+      "desc": "당신과 유나가 묵고 있는 객실. 북쪽 열린 창문 너머로 멈춰 선 도시 야경이 보이고, 벽에는 \"GRAND HOTEL — 2박 3일 여행\" 포스터가 걸려 있다.",
+      "posterNote": "벽면 포스터: 「GRAND HOTEL — 2박 3일 여행」. 여행 캐리어 2개가 구석에 놓여 있다."
+    },
+    "room_302": {
+      "id": "room_302",
+      "zone": "room",
+      "roomNumber": "302",
+      "corridorMapId": "hotel_3f",
+      "ownerNpcId": "guest_302",
+      "hasRestBed": false,
+      "name": "호텔 3F · 302호 (레이)",
+      "desc": "어두운 톤의 싱글 침대와 서류 더미가 쌓인 월넛 책상이 놓인 레이의 객실. 벽에 붉은 밑줄이 그어진 야간 관찰 메모가 붙어 있다.",
+      "posterNote": "3층 야간 관찰 메모: \"- 303호 문틈: 새벽 2시 종이 소리 / - 복도 끝 비상계단: 지하 잠김 / ※ 프론트 직원을 믿지 말 것\""
+    },
+    "room_303": {
+      "id": "room_303",
+      "zone": "room",
+      "roomNumber": "303",
+      "corridorMapId": "hotel_3f",
+      "ownerNpcId": "guest_303",
+      "hasRestBed": false,
+      "name": "호텔 3F · 303호 (미아)",
+      "desc": "원목 오픈 책장과 바닥 책 더미, 노트와 주름 램프가 정돈된 미아의 객실. 벽면에 호텔 층별 구조 도면이 펼쳐져 있다.",
+      "posterNote": "호텔 층별 구조 기록 (미아): \"B1: 노란 기둥 홀 / 배전반 3곳 → B2 / 외부 도로: 일정 거리 루프 / 404호 유나 씨 상태 주의\""
+    },
+    "room_402": {
+      "id": "room_402",
+      "zone": "room",
+      "roomNumber": "402",
+      "corridorMapId": "hotel_4f",
+      "ownerNpcId": "guest_402",
+      "hasRestBed": false,
+      "name": "호텔 4F · 402호 (루나)",
+      "desc": "창문 너머 야경이 내다보이는 깔끔한 4층 객실. 하늘색 여행용 캐리어와 겨울 축제 안내 지도가 놓여 있다.",
+      "posterNote": "WINTER FESTIVAL MAP: \"눈꽃 광장 · 대관람차 · 온천 거리 — ※ 도로가 계속 호텔 앞으로 돌아옴?\""
+    },
+    "room_504": {
+      "id": "room_504",
+      "zone": "room",
+      "roomNumber": "504",
+      "corridorMapId": "hotel_5f",
+      "ownerNpcId": "guest_504",
+      "hasRestBed": false,
+      "name": "호텔 5F · 504호 (노아)",
+      "desc": "서늘한 회녹색 벽지와 책장, 작은 보관 상자가 놓인 5층 객실. 벽면에 배관과 소음 시간표가 꼼꼼히 적혀 있다.",
+      "posterNote": "배관 · 소음 관찰 기록 (504호): \"- 01:40 5층 복도 저주파 진동 / - 03:15 나선형 계단 철문 소리 / ※ B1 남쪽 창밖 = 건물 외벽\""
+    },
+    "room_701": {
+      "id": "room_701",
+      "zone": "room",
+      "roomNumber": "701",
+      "corridorMapId": "hotel_7f",
+      "ownerNpcId": "guest_701",
+      "hasRestBed": false,
+      "name": "호텔 7F · 701호 (하나)",
+      "desc": "침대 대신 수십 개의 이삿짐·보관 상자 더미가 쌓여 있는 고층 객실. 7층 창밖으로 차 없는 도시가 내려다보인다.",
+      "posterNote": "STAY CALENDAR: 1일부터 21일까지 붉은 X표가 겹쳐 그어져 있다."
+    },
+    "b1_hub": {
+      "id": "b1_hub",
+      "zone": "backroom",
+      "floorId": "backroom_b1",
+      "name": "지하 B1 · 중앙 허브",
+      "desc": "눅눅한 노란 벽지와 윙윙거리는 형광등, 젖은 카펫이 펼쳐진 중앙 광장. 남쪽에 지상 복귀 엘리베이터, 서쪽 벽에 배전함 01, 북쪽 끝에 거대한 금속 방화벽(가벽 게이트)이 버티고 있다."
+    },
+    "b1_east": {
+      "id": "b1_east",
+      "zone": "backroom",
+      "floorId": "backroom_b1",
+      "name": "지하 B1 · 동쪽 기둥 홀 · 비대칭 미로",
+      "desc": "2×4 기둥 홀을 지나면 반높이 가벽이 엇갈린 미로와 북동/남동 골방이 이어진다. 가장 깊은 동쪽 끝 벽에 배전함 02가 부착되어 있고, 북동 골방 천장에 환풍구가 보인다."
+    },
+    "b1_south": {
+      "id": "b1_south",
+      "zone": "backroom",
+      "floorId": "backroom_b1",
+      "name": "지하 B1 · 남쪽 방-방 구역",
+      "desc": "8개의 방이 문으로 이어진 남쪽 구역. 실내 창문 너머에는 빈 하늘 대신 어두운 콘크리트 건물 외벽과 배수관이 바짝 붙어 있다. 서쪽 깊은 방에 배전함 03이 있다."
+    },
+    "b1_north": {
+      "id": "b1_north",
+      "zone": "backroom",
+      "floorId": "backroom_b1",
+      "name": "지하 B1 · 북쪽 고천장 통로 (B2 전용 승강기)",
+      "desc": "방화벽 너머로 6.4m 높이의 길고 텅 빈 고천장 통로가 뻗어 있다. 끝자락에 지하 B2로 내려가는 전용 화물 승강기가 대기 중이다."
+    },
+    "b2_lift": {
+      "id": "b2_lift",
+      "zone": "backroom",
+      "floorId": "backroom_b2",
+      "name": "지하 B2 · 복귀 승강기 안전구역",
+      "desc": "푸른 형광등이 비추는 축축한 타일 구역의 안전 지대. 지상 복귀 엘리베이터와 B3 심층 하강 장치(고압 퓨즈 필요)가 나란히 있다."
+    },
+    "b2_west": {
+      "id": "b2_west",
+      "zone": "backroom",
+      "floorId": "backroom_b2",
+      "name": "지하 B2 · 서쪽 타일 골방 · 배관 밸브",
+      "desc": "녹슨 배관과 타일 벽이 어지럽게 얽힌 서쪽 구역. 북서쪽 벽에 서쪽 배관 밸브가 있고, 멀리서 무언가 배회하는 기척이 느껴진다."
+    },
+    "b2_east": {
+      "id": "b2_east",
+      "zone": "backroom",
+      "floorId": "backroom_b2",
+      "name": "지하 B2 · 동쪽 배관실 · 배관 밸브",
+      "desc": "물방울 떨어지는 소리가 울리는 동쪽 배관실. 북동쪽 벽에 동쪽 배관 밸브가 설치되어 있다."
+    },
+    "b2_red": {
+      "id": "b2_red",
+      "zone": "backroom",
+      "floorId": "backroom_b2",
+      "name": "지하 B2 · 북쪽 붉은 비상등 구역",
+      "desc": "붉은 비상등이 바닥 물웅덩이를 핏빛으로 비추는 최북단 공간. 양쪽 배관 밸브를 모두 잠그면 이곳에서 고압 승강기 퓨즈가 드러난다."
+    },
+    "b3_corridor": {
+      "id": "b3_corridor",
+      "zone": "backroom",
+      "floorId": "backroom_b3",
+      "name": "지하 B3 · 심층 공허 회랑 (ROOM 404 ORIGIN)",
+      "desc": "보랏빛 어둠 속에 거대한 기둥들이 늘어선 6.4m 고천장 심층 회랑. 숨을 쉴 때마다 정신력이 서서히 깎여 나간다. 저편에 오래된 숙박부가 놓인 심층 제단이 보이고, 기둥 그림자 너머로 검은 토끼 개체가 이쪽을 응시하고 있다."
+    }
+  },
+  "b1Config": {
+    "breakers": [
+      {
+        "key": "sw1",
+        "subZone": "b1_hub",
+        "name": "배전함 01 (허브 서쪽 벽)"
+      },
+      {
+        "key": "sw2",
+        "subZone": "b1_east",
+        "name": "배전함 02 (동쪽 미로 끝)"
+      },
+      {
+        "key": "sw3",
+        "subZone": "b1_south",
+        "name": "배전함 03 (남쪽 깊은 방)"
+      }
+    ],
+    "itemCandidates": [
+      {
+        "id": "east_top",
+        "subZone": "b1_east",
+        "zone": "동쪽 미로 북동 골방"
+      },
+      {
+        "id": "east_bot",
+        "subZone": "b1_east",
+        "zone": "동쪽 미로 남동 골방"
+      },
+      {
+        "id": "south_top",
+        "subZone": "b1_south",
+        "zone": "허브 남동 상단 방"
+      },
+      {
+        "id": "south_ne",
+        "subZone": "b1_south",
+        "zone": "남쪽 확장 북동 방"
+      },
+      {
+        "id": "south_west",
+        "subZone": "b1_south",
+        "zone": "남쪽 확장 서쪽 창가 방"
+      },
+      {
+        "id": "south_se",
+        "subZone": "b1_south",
+        "zone": "남쪽 확장 남동 우회로 끝 방"
+      }
+    ],
+    "itemSpawnPools": {
+      "b1_vending": [
+        2,
+        3,
+        0,
+        5
+      ],
+      "b1_partition": [
+        0,
+        1,
+        4,
+        3
+      ],
+      "b1_storage": [
+        1,
+        4,
+        5,
+        2
+      ],
+      "b1_supply": [
+        0,
+        2,
+        4,
+        5
+      ]
+    },
+    "miaEncounterSpots": [
+      {
+        "slotId": "b1_mia_0",
+        "subZone": "b1_east",
+        "zone": "동쪽 미로 입구 측실"
+      },
+      {
+        "slotId": "b1_mia_1",
+        "subZone": "b1_south",
+        "zone": "남쪽 중앙 연결 방"
+      },
+      {
+        "slotId": "b1_mia_2",
+        "subZone": "b1_south",
+        "zone": "남쪽 최심부 방"
+      }
+    ],
+    "inspectSpots": {
+      "b1_vent_spot": {
+        "subZone": "b1_east",
+        "label": "북동 골방 환풍구"
+      },
+      "b1_hum_spot": {
+        "subZone": "b1_east",
+        "label": "동쪽 기둥 홀 공명 형광등"
+      },
+      "b1_shutter_spot": {
+        "subZone": "b1_hub",
+        "label": "북쪽 보안 셔터 잠금장치"
+      }
+    },
+    "almondSpawnChance": 0.55
+  },
+  "b2Config": {
+    "inspectAndItemSpots": {
+      "b2_alcove": "b2_west",
+      "b2_valve_room": "b2_east",
+      "b2_red_spot": "b2_red"
+    },
+    "devilEncounterChance": 0.35,
+    "devilDamageHp": 18,
+    "devilDamageSan": 16
+  },
+  "hotelFloorList": [
+    {
+      "id": "hotel_7f",
+      "name": "7F · 고층 복도",
+      "sub": "701호 (하나)"
+    },
+    {
+      "id": "hotel_5f",
+      "name": "5F · 객실 복도",
+      "sub": "504호 (노아)"
+    },
+    {
+      "id": "hotel_4f",
+      "name": "4F · 객실 복도",
+      "sub": "402호 (루나) · 404호 (유나)"
+    },
+    {
+      "id": "hotel_3f",
+      "name": "3F · 객실 복도",
+      "sub": "302호 (레이) · 303호 (미아)"
+    },
+    {
+      "id": "lobby",
+      "name": "1F · 로비 / 야외",
+      "sub": "프론트 (세라) · 도시 거리"
+    }
+  ],
+  "messages": {
+    "introNarration": [
+      "유나와 함께 놀러 온 호텔에서 기묘한 며칠이 시작되었다. 유나는 원인 모를 쇠약증으로 404호에서 쉬고 있다.",
+      "엘리베이터를 타고 1F 프론트나 3F·4F·5F·7F 투숙객들과 대화해 의뢰를 받고, 지하 백룸을 탐사해 보자. 원한다면 1F 정문으로 야외에 나가볼 수도 있다."
+    ],
+    "outdoorLoopNarration": [
+      "분명 똑바로 도로를 건너 나갔는데, 정신을 차리니 호텔 정문 앞 횡단보도로 되돌아와 있다.",
+      "이 호텔로부터 일정 거리 이상 벗어날 수 없다는 사실이 몸소 와닿는다."
+    ],
+    "bedBlockedDawn": [
+      "아직 오늘의 지하 탐사를 다녀오지 않았다.",
+      "호텔에서 대화나 의뢰 갈아끼우기는 얼마든지 해도 시간이 지나지 않는다. 엘리베이터를 타고 지하에 다녀온 뒤 쉬도록 하자."
+    ],
+    "bedConfirm": "404호 침대에 누워 하루를 정리한다. 유나의 숨소리가 조용히 들린다.",
+    "dawnGreeting": "DAY {day} — 새벽 공기가 404호 창문 틈으로 스며든다.",
+    "dawnNewDeath": "호텔 복도가 유난히 조용하다… 누군가가 간밤에 사라진 것 같다. ([FSM 모니터] 또는 [수첩] 확인)",
+    "dawnDay30": "어느덧 이 호텔에 머문 지 30일째다. 투숙객들 사이에 쌓여온 균열이 슬슬 겉으로 드러나기 시작한다.",
+    "enterB1Toast": "오전 10:00 — 지하 B1 백룸 탐사를 시작합니다. (매회 장치·아이템 재배치)",
+    "returnHotelToast": "지상으로 귀환했습니다. 이제 [오후~저녁] 시간대입니다.",
+    "knockMsg": "{roomNumber}호 문을 노크했다… 잠시 뒤 문이 열렸다.",
+    "pickupQuestItem": "지하에서 「{itemName}」을(를) 회수했다. 의뢰자({issuerName})에게 건넬 수도, 다른 인물이나 404호 유나에게 넘길 수도 있다.",
+    "inspectQuestSpot": "「{questTitle}」 현장을 꼼꼼히 확인하고 수첩에 기록했다. 지상으로 돌아가 {issuerName}({issuerRoom})에게 보고하자.",
+    "pickupKeyItem": "핵심 열쇠 획득: 「{itemName}」 — {itemDesc}",
+    "pickupSupply": "보급품 획득: 「{itemName}」 (상단 [아몬드 워터] 버튼으로 즉시 음용 가능)",
+    "almondDrink": "{itemName}을(를) 마셨다! (HP +{healHp}, SAN +{healSan} · 남은 수량 {remain}개)",
+    "almondEmpty": "보유 중인 아몬드 워터가 없습니다. (지하 백룸에서 확보 가능)",
+    "breakerFlip": "{name} 가동! (방화벽 전원: {count} / 3)",
+    "breakerAllOpen": "{name} 가동! (3 / 3) 북쪽 방화벽(가벽 게이트)이 옆으로 열렸습니다!",
+    "firewallClosed": "북쪽 방화벽이 굳게 닫혀 있다. B1 내부 배전함 3곳을 모두 가동해야 열린다. (현재 {count}/3)",
+    "b2NeedCardkey": "B2 전용 승강기 리더기가 잠겨 있다. 투숙객·직원 중 카드키 보유자와 깊은 신뢰를 쌓아 「B2 승강기 인증 카드키」를 양도받아야 한다.",
+    "b2Authorized": "B2 승강기 최초 인증 완료! 이제부터 방화벽 너머 B2 승강기가 영구 개방됩니다.",
+    "b2Enter": "B1 전용 승강기를 통해 지하 B2(타일 배관 구역)로 내려갑니다.",
+    "b2ValveOne": "{name}를 잠갔다. 반대편 배관 밸브도 함께 조작하자.",
+    "b2ValveBoth": "{name}를 잠그자 북쪽 붉은 비상등 구역에 고압 승강기 퓨즈가 드러났다!",
+    "b3NeedFuse": "고압 퓨즈가 빠져 있다. B2 서쪽·동쪽 배관 밸브 2개를 모두 조작해 퓨즈를 회수하자.",
+    "b3Enter": "고압 퓨즈가 작동하며 지하 B3(심층 공허 회랑)로 하강합니다.",
+    "b3Archive": [
+      "먼지 쌓인 최초의 숙박부가 펼쳐져 있다. 수십 년 전 날짜 아래, 302·303·404·701호의 이름이 이미 적혀 있다.",
+      "\"누군가가 누군가를 미워하거나, 영원히 머물길 바랄 때마다 호텔의 지하가 한 층씩 깊어진다.\""
+    ],
+    "devilContact": "정체불명의 개체(검은 토끼)가 어둠 속에서 스쳐 지나갔다! (HP -{hp}, SAN -{san})",
+    "devilEmergencyReturn": "극심한 공포와 탈진으로 의식이 흐려졌다… 정신을 차리니 어느새 404호 침대 위다.",
+    "cardkeyHandoverLine": "당신이라면 맡겨도 괜찮을 것 같아요. B1 방화벽 너머 승강기에서 쓸 수 있는 카드키예요. …그리고 제 「{vulnLabel}」만은 절대 남에게 훼손당하고 싶지 않아요.",
+    "miaCorruptSupplyLine": "다른 사람들은 못 믿겠어도, 당신과 유나 씨만큼은 괜찮아요. 이거 챙겨 두세요… 지하에서 버텨야 하니까요.",
+    "questAcceptLine": "고마워요. 지하에 내려가면 꼭 부탁할게요.",
+    "questDeferLine": "알겠어요. 마음이 바뀌면 다시 말을 걸어 주세요.",
+    "inspectReportLine": "직접 확인해 주셨군요… 고맙습니다. 큰 도움이 됐어요.",
+    "deliverReactionMaterialReward": "이건 잘 받을게요. …마음이 편해지진 않지만, 대신 이 아몬드 워터라도 챙겨 가세요.",
+    "deliverReactionHeroineSafe": "고마워… 덕분에 한결 숨쉬기 편해진 것 같아.",
+    "deliverReactionHeroineCorrupt": "어쩐지… 머리가 아득해지면서 기분이 묘해져.",
+    "deliverReactionBetray": "어라, 이건 다른 사람 부탁이 아니었나요? …후후, 저한테 주신다면 감사히 받죠.",
+    "deliverReactionNormal": "정확히 찾아오셨네요. 고맙습니다.",
+    "emptyRoomNote": "방 안에는 주인이 없다. (현재 위치: {locationLabel})",
+    "sabotageTraceNote": "방 바닥을 살펴보니 누군가 다녀간 흔적이 있다: {sabotageLog}"
+  }
+}

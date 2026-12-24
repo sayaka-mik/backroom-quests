@@ -131,5 +131,29 @@ export const PATCH_NOTES = [
       'Task 08 UI/연출(index.html, styles.css, src/ui/modals.js, src/main.js): 강제 커튼콜 엔딩(N90 미아엔딩 / N98 레이엔딩) 전용 오버레이 모달(#ending-modal, 이어보기·새 탐사 키보드/마우스 조작) 신설 및 수첩 FSM 탭에 목표 진행 바·연속 의뢰·누적 감시·x턴 치명 감시·영구 면역 배지 추가',
       '검증 완료: 7대 시나리오 결정론 시뮬레이션(verify_fsm_v2_sim.mjs), 120노드 커버리지 검증(verify_fsm_schema.mjs), 기존 전 회귀 테스트(verify_task04/outdoor/b1_bfs/v04) 통과 및 강제 커튼콜/수첩 FSM 탭 2구도 헤드리스 Firefox 스크린샷 시각 검증(.tmp_verify/task08_*.png 보존) 완료'
     ]
+  },
+  {
+    version: 'v0.12',
+    timestamp: '2026-12-25T00:02:00+09:00',
+    title: 'Task 10: 로직·대본·FSM 검증용 2-File 텍스트 게임 샌드박스(test/index.html + test/game_data.json) 구축',
+    changes: [
+      '메인 3D 게임 실행 파일(index.html, styles.css, src/*, v0.3_archive/*)을 전혀 수정하지 않고, test/ 폴더에 정확히 2개 파일(test/index.html, test/game_data.json)로 구성된 경량 텍스트 검증판 구축',
+      'v0.11 최신 로직 100% 이관: 7인 전원(유나·세라·레이·미아·루나·노아·하나), 5F 복도 포함 21개 공간(로비·야외 루프·3F~7F 복도·6개 객실·B1 4구역·B2 4구역·B3 심층 회랑), 2계층 데이터 주도 FSM/행동 엔진(누적 감시·x턴 사망 카운트·연속 의뢰·[배려]/[지성]/[민감]·N65→N51·B2 2중 관문·강제 커튼콜 엔딩), 독립 세이브 키(backroom_text_sandbox_v1) 적용',
+      '전체 대사·상황 인식 대사·의뢰 15종·아이템 15종·FSM 규칙·공간 묘사·시스템 알림 템플릿을 test/game_data.json으로 완전 외부화하여 기획자가 단일 JSON으로 직접 편집 가능하도록 구성',
+      'GitHub Pages(HTTP fetch) 및 로컬 file://(CORS 차단 시 로컬 game_data.json 파일 선택기 폴백 + 런타임 재불러오기) 양쪽 호환 지원, PC 4:3 중앙 프레임 및 모바일 크롬 100dvh 바깥 스크롤 잠금 + 내부 독립 스크롤 레이아웃 구현',
+      '검증용 [FSM 모니터] 모달(7인 상태 표·7×7 호감도 행렬·B2 카드키 보유자·밤 정산 로그·+1일/+5일/배전함 가동 도구) 추가, 전 루프 자동 검증(verify_task10_sandbox.mjs) 및 PC/모바일 4구도 스크린샷 시각 검증(.tmp_verify/task10_*.png 보존) 완료'
+    ]
+  },
+  {
+    version: 'v0.13',
+    timestamp: '2026-12-25T00:40:00+09:00',
+    title: '텍스트 검증판(test/index.html) 세로형 UI 통일·최신 로그 상단 고정·고대비 디버그 컬러·모바일 가독성 개편',
+    changes: [
+      'PC 가로 4:3 프레임 제거 → PC·모바일 공통 세로형 1컬럼 프레임(max-width: 500px, 모바일 100dvh)으로 통일해 긴 문장 줄넘김과 빈 여백 해소',
+      '최신 로그 상단 우선(Top-First 턴 그룹) 출력으로 전환: 방금 발생한 대사/장소/사건이 항상 최상단 [최신 #N] 블록에 강조 표시되고, 이전 기록은 [기록 #N]으로 톤이 낮아지며 아래로 쌓여 시선이 바닥으로 내려가는 문제 해소',
+      '하단 행동 버튼을 전 구간 1열 풀폭·46px 이상 넉넉한 터치 높이(safe-area-inset-bottom 반영)로 확대해 모바일 조작성 개선',
+      '디버그/테스트용 고대비 다크 컬러 코딩 적용: 장소(시안)·NPC 대사(에메랄드+순백 텍스트)·나레이션(앰버)·시스템/FSM(바이올렛)·위험(크림슨) 및 상단 상태바·버튼 역할별 색상 구분 강화',
+      '[FSM 모니터] 인물 현황 탭을 가로 잘림 없는 모바일 세로 카드형으로 개편하고 PC/모바일 4구도 스크린샷 시각 검증(.tmp_verify/task10_v2_*.png 보존) 완료'
+    ]
   }
 ];
