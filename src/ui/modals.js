@@ -3,6 +3,7 @@
 import { NPC_DEFS, getBehaviorProfile } from '../data/npcs.js';
 import { ITEMS, ITEM_TYPES } from '../data/items.js';
 import { QUEST_QUADRANT_LABELS } from '../data/quests.js';
+import { getCharacterFsmRule } from '../data/fsmRules.js';
 import { FSM_STATE_LABELS, FSM_STATES } from '../state/fsmEngine.js';
 import { PHASES, PHASE_LABELS } from '../state/gameState.js';
 import { formatNpcLocationLabel } from '../state/npcPlacement.js';
@@ -44,6 +45,12 @@ export class ModalManager {
     this.btnToggleJoy = document.getElementById('btn-toggle-joy');
     this.btnTogglePlock = document.getElementById('btn-toggle-plock');
 
+    this.endingModal = document.getElementById('ending-modal');
+    this.endingSubtitle = document.getElementById('ending-subtitle');
+    this.endingTitle = document.getElementById('ending-title');
+    this.endingSummary = document.getElementById('ending-summary');
+    this.endingStats = document.getElementById('ending-stats');
+
     this._bindButtons();
   }
 
@@ -58,6 +65,7 @@ export class ModalManager {
     this.elevModal.classList.remove('visible');
     this.journalModal.classList.remove('visible');
     this.escModal.classList.remove('visible');
+    if (this.endingModal) this.endingModal.classList.remove('visible');
   }
 
   _collectFocusable(rootEl, selector) {
@@ -250,6 +258,26 @@ export class ModalManager {
       return true;
     }
 
+    if (this.activeModal === 'ending') {
+      if (e.repeat) return true;
+      if (code === 'ArrowRight' || code === 'KeyD' || code === 'KeyL' || code === 'ArrowDown' || code === 'KeyS' || code === 'KeyJ') {
+        e.preventDefault();
+        this._moveFocus(1);
+        return true;
+      }
+      if (code === 'ArrowLeft' || code === 'KeyA' || code === 'KeyH' || code === 'ArrowUp' || code === 'KeyW' || code === 'KeyK') {
+        e.preventDefault();
+        this._moveFocus(-1);
+        return true;
+      }
+      if (code === 'Enter' || code === 'Space' || code === 'KeyF') {
+        e.preventDefault();
+        if (this.focusableButtons[this.focusIdx]) this.focusableButtons[this.focusIdx].click();
+        return true;
+      }
+      return true;
+    }
+
     return false;
   }
 
@@ -412,6 +440,37 @@ export class ModalManager {
     this._collectFocusable(this.escModal, '.esc-action-btn, .dev-btn, #btn-close-esc');
   }
 
+  openCurtainCall(endingData, state) {
+    if (!this.endingModal || !endingData) return;
+    this.closeAll();
+    if (document.pointerLockElement) document.exitPointerLock();
+    this.activeModal = 'ending';
+
+    const def = NPC_DEFS[endingData.npcId];
+    const rec = state?.fsm?.npcs?.[endingData.npcId];
+    const h = state?.fsm?.npcs?.heroine;
+
+    this.endingSubtitle.textContent = `DAY ${endingData.day || state?.day || 1} · ${def ? `${def.room} ${def.name}` : endingData.npcId} · ${endingData.endingId}`;
+    this.endingTitle.textContent = endingData.title || '강제 커튼콜 엔딩';
+    this.endingSummary.textContent = endingData.summary || '호텔의 서사가 강제로 막을 내렸습니다.';
+
+    const goalPct = rec ? `${Math.round(rec.goalProgress || 0)}%` : '-';
+    const trustVal = rec ? Math.round(rec.params?.trust ?? 0) : '-';
+    const heroineStat = h
+      ? (h.state === FSM_STATES.DEAD ? '실종' : `생존력 ${Math.round(h.params.vitality)}`)
+      : '-';
+
+    this.endingStats.innerHTML = `
+      <div class="ending-stat-cell">도달 일차<strong>DAY ${endingData.day || state?.day || 1}</strong></div>
+      <div class="ending-stat-cell">핵심 인물 진행 / 신뢰<strong>${goalPct} / ${trustVal}</strong></div>
+      <div class="ending-stat-cell">404호 유나 상태<strong>${heroineStat}</strong></div>
+    `;
+
+    this.endingModal.classList.add('visible');
+    this.focusIdx = 0;
+    this._collectFocusable(this.endingModal, '#btn-ending-continue, #btn-ending-reset');
+  }
+
   renderJournal(state) {
     const el = this.journalContent;
     el.innerHTML = '';
@@ -519,6 +578,7 @@ export class ModalManager {
       const rec = state.fsm.npcs[id];
       const p = rec.params;
       const profile = getBehaviorProfile(id);
+      const rule = getCharacterFsmRule(id);
       const isBad = rec.state === FSM_STATES.CORRUPTED || rec.state === FSM_STATES.MUTATED || rec.state === FSM_STATES.DEAD;
 
       const affRow = state.fsm.affinity[id] || {};
@@ -530,19 +590,66 @@ export class ModalManager {
         .join('');
 
       const locText = formatNpcLocationLabel(state, id);
-      const goalLine = profile.goal
-        ? ` · 목표[${profile.goal.label}]: <strong>${Math.round(rec.goalProgress || 0)}%</strong>${rec.goalOutcome ? ` (${rec.goalOutcome})` : ''}`
+      const goalInfo = rule.goal || profile.goal;
+      const goalPct = Math.round(rec.goalProgress || 0);
+      const goalBarHtml = goalInfo
+        ? `<div class="goal-bar-wrap">
+            <span>${goalInfo.label}</span>
+            <div class="goal-bar-track"><div class="goal-bar-fill${isBad ? ' corrupt' : ''}" style="width:${Math.min(100, Math.max(0, goalPct))}%"></div></div>
+            <strong>${goalPct}%</strong>
+          </div>`
         : '';
-      const killBadge = (rec.killCount || 0) > 0 ? ` · <span style="color:#ff8fa3;">치명 이력 ${rec.killCount}</span>` : '';
+
+      // V2 세부 상태 배지 (연속 의뢰, 누적 감시, x턴 사망 윈도우, 영구 면역, 취향/리셋/치명 이력)
+      const badges = [];
+      if (rule.enabledV2) {
+        const reqStreak = rule.cardkeyRule?.minConsecutiveQuests || 0;
+        const streakStr = reqStreak > 0 ? `${rec.consecutiveQuestSuccess || 0}/${reqStreak}` : `${rec.consecutiveQuestSuccess || 0}`;
+        badges.push(`<span class="fsm-badge">연속 의뢰 ${streakStr}</span>`);
+      }
+      if (Array.isArray(rule.watchers)) {
+        for (const w of rule.watchers) {
+          const cur = w.metric === 'goalDrop' ? Math.round(rec.cumGoalDrop || 0) : Math.round(rec.cumGoalGain || 0);
+          const lbl = w.metric === 'goalDrop' ? '하락 누적' : '증가 누적';
+          badges.push(`<span class="fsm-badge warn">${lbl} ${cur}/${w.step}</span>`);
+        }
+      }
+      if (Array.isArray(rec.pendingLethalWindows) && rec.pendingLethalWindows.length > 0) {
+        for (const win of rec.pendingLethalWindows) {
+          if (win.resolved) continue;
+          const tName = NPC_DEFS[win.targetId]?.name || win.targetId;
+          badges.push(`<span class="fsm-badge lethal">치명 감시: ${tName} (${win.remainingTurns}턴)</span>`);
+        }
+      }
+      if (rec.state === FSM_STATES.IMMUNE_STAY || rec.permanentImmunities?.corruption) {
+        const anchor = rec.permanentImmunities?.anchorPeerId ? NPC_DEFS[rec.permanentImmunities.anchorPeerId]?.name : null;
+        badges.push(`<span class="fsm-badge immune">영구 면역 잔류${anchor ? ` (앵커: ${anchor})` : ''}</span>`);
+      }
+      if (rec.goalOutcome) {
+        badges.push(`<span class="fsm-badge warn">결말: ${rec.goalOutcome}</span>`);
+      }
+      if ((rec.killCount || 0) > 0) {
+        badges.push(`<span class="fsm-badge lethal">치명 이력 ${rec.killCount}</span>`);
+      }
+      if (Array.isArray(rec.knownTastes) && rec.knownTastes.length > 0) {
+        badges.push(`<span class="fsm-badge">취향 파악 ${rec.knownTastes.length}명</span>`);
+      }
+      if ((rec.goalResetCount || 0) > 0) {
+        badges.push(`<span class="fsm-badge warn">불신 리셋 ${rec.goalResetCount}회</span>`);
+      }
+
+      const metaRowHtml = badges.length > 0 ? `<div class="fsm-meta-row">${badges.join('')}</div>` : '';
 
       const card = document.createElement('div');
-      card.className = `info-card${isBad ? ' corrupt' : ''}`;
+      card.className = `info-card${isBad ? ' corrupt' : (rec.state === FSM_STATES.IMMUNE_STAY ? ' gold' : '')}`;
       card.innerHTML = `
         <div class="card-top">
           <div class="card-title">${def.name} (${def.room} · ${def.role})</div>
           <span class="card-tag${isBad ? ' danger' : ''}">${FSM_STATE_LABELS[rec.state]}</span>
         </div>
-        <div class="card-desc" style="margin-bottom:4px;">현재 위치: ${locText}${goalLine}${killBadge}</div>
+        <div class="card-desc">현재 위치: ${locText}</div>
+        ${goalBarHtml}
+        ${metaRowHtml}
         <div class="param-grid">
           <div class="param-cell">신뢰도<strong>${Math.round(p.trust)}</strong></div>
           <div class="param-cell">안정도(쾌적↔긴장)<strong>${Math.round(p.stability)}</strong></div>
@@ -632,6 +739,22 @@ export class ModalManager {
       e.currentTarget.blur();
       this.callbacks.onDevUnlockAllFloors();
     });
+
+    const btnEndingContinue = document.getElementById('btn-ending-continue');
+    if (btnEndingContinue) {
+      btnEndingContinue.addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        this.closeAll();
+        if (this.callbacks.onEndingContinue) this.callbacks.onEndingContinue();
+      });
+    }
+    const btnEndingReset = document.getElementById('btn-ending-reset');
+    if (btnEndingReset) {
+      btnEndingReset.addEventListener('click', (e) => {
+        e.currentTarget.blur();
+        this.callbacks.onResetGame();
+      });
+    }
 
     this.journalModal.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {

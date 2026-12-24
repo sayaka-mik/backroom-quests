@@ -127,7 +127,7 @@
     <div class="modal-window">
       <div class="modal-header">
         <h3>메뉴 및 환경 설정</h3>
-        <span class="version-badge">v0.10</span>
+        <span class="version-badge">v0.11</span>
       </div>
       <div class="modal-body scroll-area">
         <div class="status-grid">
@@ -175,6 +175,23 @@
       </div>
       <div class="modal-footer">
         <button class="primary-btn" id="btn-close-esc" type="button">게임으로 돌아가기 [TAB / ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 강제 커튼콜 엔딩 모달 (N90 미아 엔딩 / N98 레이 엔딩 등) -->
+  <div id="ending-modal" class="modal-backdrop ending-backdrop">
+    <div class="modal-window ending-window">
+      <div class="ending-banner">FORCED CURTAIN CALL · 강제 커튼콜</div>
+      <div class="ending-body">
+        <div class="ending-subtitle" id="ending-subtitle">DAY 1 · 303호 미아</div>
+        <h2 class="ending-title" id="ending-title">엔딩 제목</h2>
+        <p class="ending-summary" id="ending-summary"></p>
+        <div class="ending-stats" id="ending-stats"></div>
+      </div>
+      <div class="ending-actions">
+        <button class="secondary-btn" id="btn-ending-continue" type="button">호텔에 남아 이어보기 (관찰 모드)</button>
+        <button class="primary-btn" id="btn-ending-reset" type="button">처음부터 새 탐사 시작</button>
       </div>
     </div>
   </div>

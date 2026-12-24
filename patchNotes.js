@@ -119,5 +119,17 @@ export const PATCH_NOTES = [
       '나선형 계단실 밝기를 7층 어두운 복도(hotel_dark_corridor) 수준으로 하향(src/world/mapSpiralStairs.js): 암부 안개·저조도 벽등·상층 미세 깜빡임 적용 및 헤드리스 2구도 스크린샷 시각 검증 완료',
       'GitHub Pages 배포용 .gitignore·.nojekyll 작성 및 로컬 git 저장소(main 브랜치) 초기화·초기 커밋 준비 완료'
     ]
+  },
+  {
+    version: 'v0.11',
+    timestamp: '2026-12-24T15:46:00+09:00',
+    title: 'Task 06~08: FSM 보드 전수 분석·공통 데이터 스키마·데이터 주도 2계층 FSM/행동 엔진 전면 갱신 및 커튼콜 UI',
+    changes: [
+      'Task 06: docs/fsm_data_20261224052528.md·json(120노드·131엣지) 전수 그래프 정적 검증기(docs/lint_fsm_board.mjs) 및 분석 리포트(docs/fsm_board_analysis_report.md) 작성 — 레이 빈 노드 5건, 중복 엣지 1건, 오타 1건(N12 화상→회상), 부유 루트 6건, 막다른 잎 3건 정량화',
+      'Task 07: 7대 축 공통 데이터 주도 스키마 명세(docs/fsm_common_schema.md) 및 선언적 규칙 모듈(src/data/fsmRules.js) 신설 — 미아 54노드·레이 66노드(120노드 100%)를 캐릭터별 하드코딩 없이 해석 가능한 표준 EffectAtom/EventHandler/Watcher/Ending 테이블로 매핑',
+      'Task 08 엔진 리팩토링(src/state/fsmEngine.js, src/state/behaviorEngine.js, src/state/gameState.js, src/state/npcPlacement.js, src/data/quests.js): 시드 재현 가능 범위 난수(rollRange) + 범용 EffectAtom 인터프리터 구축, 누적 감시(미아 N75 지도 10 하락 / 레이 N11 회상 20 증가), x턴 사망 카운트 윈도우(N36→N35/N46), 연속 의뢰 3회+신뢰 상한 B2 카드키 양도(N107→N114→N118), 대호감 교류 연쇄(N43→N32→N6→N2), [배려](N93/N94)·[지성](N52)·[민감](N40→N30) 특성, N65→N51 플레이어 단독 선물 0변동/아몬드 워터 보답, QUEST_FAILED 의뢰 좌절 효과, 개별 완결(N85 유나 회복+미아 실종 / N38 불신 리셋 / N116 영구 면역 잔류+앵커 감시 / N3 레이 실종) 및 v0.10 세이브 자동 마이그레이션 구현',
+      'Task 08 UI/연출(index.html, styles.css, src/ui/modals.js, src/main.js): 강제 커튼콜 엔딩(N90 미아엔딩 / N98 레이엔딩) 전용 오버레이 모달(#ending-modal, 이어보기·새 탐사 키보드/마우스 조작) 신설 및 수첩 FSM 탭에 목표 진행 바·연속 의뢰·누적 감시·x턴 치명 감시·영구 면역 배지 추가',
+      '검증 완료: 7대 시나리오 결정론 시뮬레이션(verify_fsm_v2_sim.mjs), 120노드 커버리지 검증(verify_fsm_schema.mjs), 기존 전 회귀 테스트(verify_task04/outdoor/b1_bfs/v04) 통과 및 강제 커튼콜/수첩 FSM 탭 2구도 헤드리스 Firefox 스크린샷 시각 검증(.tmp_verify/task08_*.png 보존) 완료'
+    ]
   }
 ];

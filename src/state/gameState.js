@@ -72,6 +72,8 @@ export function createInitialGameState(options = {}) {
       b2KeycardGiven: false,
       b2KeycardLost: false,
       b2LiftAuthorized: false,       // B2 승강기 최초 1회 인증 완료 시 영구 개방
+      activeCurtainCall: null,       // 강제 커튼콜 엔딩 (N90, N98) 발동 시 표시용
+      pendingPlayerRewards: [],
       completedGoals: {}
     },
     fsm: createInitialFsmData(),
@@ -115,21 +117,40 @@ export function refreshDailyOffers(state) {
   for (const npcId of Object.keys(NPC_DEFS)) {
     const def = NPC_DEFS[npcId];
     const rec = state.fsm.npcs[npcId];
-    if (!def.canIssueQuest || !rec || rec.state === FSM_STATES.DEAD) continue;
+    if (!def.canIssueQuest || !rec || rec.state === FSM_STATES.DEAD || rec.state === FSM_STATES.VANISHED) continue;
 
     const alreadyActive = state.activeQuests.some((q) => q.issuerId === npcId && q.status === 'active');
     if (alreadyActive) continue;
 
     const grudgeTarget = findGrudgeTarget(state.fsm, npcId);
+    // 최고 양수 호감 생존 동료 탐색 (보드 N42: 레이 정상 상태 선물 의뢰 지원)
+    let highestPositivePeerId = null;
+    let highestScore = 0;
+    const affRow = state.fsm.affinity[npcId] || {};
+    for (const [otherId, sc] of Object.entries(affRow)) {
+      if (otherId === npcId || otherId === 'heroine') continue;
+      const other = state.fsm.npcs[otherId];
+      if (!other || other.state === FSM_STATES.DEAD || other.state === FSM_STATES.VANISHED) continue;
+      if (sc > highestScore) {
+        highestScore = sc;
+        highestPositivePeerId = otherId;
+      }
+    }
+
     // 세라(1F): 타락 상태인 투숙객(미아 우선)이 있으면 선물 전달 의뢰 생성 가능
-    let questOpts = {};
+    let questOpts = {
+      pendingRetaliationQuest: rec.pendingRetaliationQuest || null,
+      knownTastes: rec.knownTastes || [],
+      highestPositivePeerId
+    };
     if (npcId === 'staff_front' && !isCorruptedState(rec.state)) {
       const targetCorrupt = ['guest_303', 'guest_302'].find((gid) => {
         const g = state.fsm.npcs[gid];
-        return g && g.state !== FSM_STATES.DEAD && isCorruptedState(g.state);
+        return g && g.state !== FSM_STATES.DEAD && g.state !== FSM_STATES.VANISHED && isCorruptedState(g.state);
       });
       if (targetCorrupt) {
-        questOpts = { giftTargetId: targetCorrupt, giftTargetName: `${NPC_DEFS[targetCorrupt].name}(${NPC_DEFS[targetCorrupt].room})` };
+        questOpts.giftTargetId = targetCorrupt;
+        questOpts.giftTargetName = `${NPC_DEFS[targetCorrupt].name}(${NPC_DEFS[targetCorrupt].room})`;
       }
     }
     state.dailyOffers[npcId] = generateQuestForNpc(
@@ -195,6 +216,9 @@ export function acceptQuestFromNpc(state, npcId) {
   offer.acceptedDay = state.day;
   state.activeQuests = [offer];
   delete state.dailyOffers[npcId];
+  if (state.fsm.npcs[npcId]?.pendingRetaliationQuest && offer.questType === state.fsm.npcs[npcId].pendingRetaliationQuest.questType) {
+    state.fsm.npcs[npcId].pendingRetaliationQuest = null;
+  }
   return { accepted: offer, replaced: prevQuest || null };
 }
 
@@ -267,9 +291,11 @@ export function loadGameState() {
       parsed.worldFlags.b2KeycardHolder = cands.length > 0 ? cands[0] : null;
     }
     if (!parsed.worldFlags.completedGoals) parsed.worldFlags.completedGoals = {};
+    if (parsed.worldFlags.activeCurtainCall === undefined) parsed.worldFlags.activeCurtainCall = null;
+    if (!Array.isArray(parsed.worldFlags.pendingPlayerRewards)) parsed.worldFlags.pendingPlayerRewards = [];
     if (!Array.isArray(parsed.eventLog)) parsed.eventLog = [];
 
-    // 신규 NPC & Task 05 행동 배선 필드 구버전 세이브 안전 마이그레이션
+    // 신규 NPC & Task 05~08 행동 배선 필드 구버전 세이브 안전 마이그레이션
     if (parsed.fsm && parsed.fsm.npcs) {
       let migrated = false;
       for (const id of Object.keys(NPC_DEFS)) {
@@ -282,11 +308,19 @@ export function loadGameState() {
             talkedToday: false,
             helpedCount: 0,
             betrayedCount: 0,
+            consecutiveQuestSuccess: 0,
             goalProgress: 0,
+            cumGoalDrop: 0,
+            cumGoalGain: 0,
+            goalResetCount: 0,
             goalOutcome: null,
             killCount: 0,
+            knownTastes: [],
             knownVulnerabilities: [],
             pendingDeliveries: [],
+            pendingLethalWindows: [],
+            pendingRetaliationQuest: null,
+            permanentImmunities: { corruption: false, trustLocked: false, conditionalStability: false, anchorPeerId: null },
             sabotagedCount: 0,
             lastAutonomousDay: -99,
             lastLethalDay: -99,
@@ -300,11 +334,19 @@ export function loadGameState() {
           migrated = true;
         } else {
           const r = parsed.fsm.npcs[id];
+          if (r.consecutiveQuestSuccess === undefined) r.consecutiveQuestSuccess = 0;
           if (r.goalProgress === undefined) r.goalProgress = 0;
+          if (r.cumGoalDrop === undefined) r.cumGoalDrop = 0;
+          if (r.cumGoalGain === undefined) r.cumGoalGain = 0;
+          if (r.goalResetCount === undefined) r.goalResetCount = 0;
           if (r.goalOutcome === undefined) r.goalOutcome = null;
           if (r.killCount === undefined) r.killCount = 0;
+          if (!Array.isArray(r.knownTastes)) r.knownTastes = Array.isArray(r.knownVulnerabilities) ? [...r.knownVulnerabilities] : [];
           if (!Array.isArray(r.knownVulnerabilities)) r.knownVulnerabilities = [];
           if (!Array.isArray(r.pendingDeliveries)) r.pendingDeliveries = [];
+          if (!Array.isArray(r.pendingLethalWindows)) r.pendingLethalWindows = [];
+          if (r.pendingRetaliationQuest === undefined) r.pendingRetaliationQuest = null;
+          if (!r.permanentImmunities) r.permanentImmunities = { corruption: false, trustLocked: false, conditionalStability: false, anchorPeerId: null };
           if (r.sabotagedCount === undefined) r.sabotagedCount = 0;
           if (r.lastAutonomousDay === undefined) r.lastAutonomousDay = -99;
           if (r.lastLethalDay === undefined) r.lastLethalDay = -99;

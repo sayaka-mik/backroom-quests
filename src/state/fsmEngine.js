@@ -1,29 +1,33 @@
 // 점수제 유한상태머신(Score-Based FSM) 엔진
 // - 느린 호흡(Slow-Burn): 단일 행동 변동폭은 완만하게, 30일차 이상 누적 결과로 변질/사망 전이
 
-import { NPC_DEFS, INITIAL_AFFINITY, getBehaviorProfile } from '../data/npcs.js';
+import { NPC_DEFS, INITIAL_AFFINITY } from '../data/npcs.js';
 import { ITEMS } from '../data/items.js';
+import { FSM_THRESHOLDS, getCharacterFsmRule } from '../data/fsmRules.js';
 
 export const FSM_STATES = {
-  CALM: 'CALM',           // 쾌적-정상
-  TENSE: 'TENSE',         // 긴장-정상
-  OBSESSED: 'OBSESSED',   // 쾌적-타락
-  CORRUPTED: 'CORRUPTED', // 긴장-타락
-  MUTATED: 'MUTATED',     // 변질 (day >= 30)
-  DEAD: 'DEAD'            // 사망/실종 (day >= 30)
+  CALM: 'CALM',                 // 쾌적-정상 (N74, N60)
+  TENSE: 'TENSE',               // 긴장-정상 / 안정도 하한 초과 (N47, N59)
+  OBSESSED: 'OBSESSED',         // 쾌적-타락 / 타락 임계 초과 (N66, N79)
+  CORRUPTED: 'CORRUPTED',       // 긴장-타락 / 안정 하한+타락 양립 (N88, N82)
+  MUTATED: 'MUTATED',           // 변질
+  IMMUNE_STAY: 'IMMUNE_STAY',   // 영구 면역 잔류 (N116)
+  VANISHED: 'VANISHED',         // 개별 실종 (N85, N3)
+  DEAD: 'DEAD'                  // 사망/자살 (N16 등)
 };
 
 export const FSM_STATE_LABELS = {
   CALM: '평온',
-  TENSE: '경계·긴장',
-  OBSESSED: '도취·왜곡',
-  CORRUPTED: '침식·적대',
+  TENSE: '경계·불안',
+  OBSESSED: '도취·타락',
+  CORRUPTED: '침식·양립',
   MUTATED: '변질',
-  DEAD: '실종·사망'
+  IMMUNE_STAY: '영구 잔류',
+  VANISHED: '실종',
+  DEAD: '사망·리타이어'
 };
 
-// 날짜 하드락 폐지(Task 05 확정 A7): 수치 임계치 + 연속 3일 유지(criticalStreak >= 3)로 자연 발현
-export const GRUDGE_THRESHOLD = -35;
+export const GRUDGE_THRESHOLD = FSM_THRESHOLDS.affinityLow;
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -40,11 +44,24 @@ export function createInitialFsmData() {
       talkedToday: false,
       helpedCount: 0,
       betrayedCount: 0,
+      consecutiveQuestSuccess: 0,
       goalProgress: 0,
+      cumGoalDrop: 0,
+      cumGoalGain: 0,
+      goalResetCount: 0,
       goalOutcome: null,
       killCount: 0,
+      knownTastes: [],
       knownVulnerabilities: [],
       pendingDeliveries: [],
+      pendingLethalWindows: [],
+      pendingRetaliationQuest: null,
+      permanentImmunities: {
+        corruption: false,
+        trustLocked: false,
+        conditionalStability: false,
+        anchorPeerId: null
+      },
       sabotagedCount: 0,
       lastAutonomousDay: -99,
       lastLethalDay: -99,
@@ -70,7 +87,13 @@ export function createInitialFsmData() {
 }
 
 export function adjustParam(npcRecord, key, delta) {
-  if (!npcRecord || npcRecord.state === FSM_STATES.DEAD) return;
+  if (!npcRecord || npcRecord.state === FSM_STATES.DEAD || npcRecord.state === FSM_STATES.VANISHED) return;
+  const imm = npcRecord.permanentImmunities;
+  if (imm) {
+    if (imm.corruption && key === 'corruption' && delta > 0) return;
+    if (imm.trustLocked && key === 'trust') return;
+    if (imm.conditionalStability && key === 'stability' && delta < 0) return;
+  }
   const cur = npcRecord.params[key] ?? 0;
   npcRecord.params[key] = Number(clamp(cur + delta, 0, 100).toFixed(2));
 }
@@ -102,6 +125,8 @@ export function evaluateNpcState(fsm, npcId, day) {
   const rec = fsm.npcs[npcId];
   if (!rec) return null;
   if (rec.state === FSM_STATES.DEAD) return FSM_STATES.DEAD;
+  if (rec.state === FSM_STATES.VANISHED) return FSM_STATES.VANISHED;
+  if (rec.state === FSM_STATES.IMMUNE_STAY) return FSM_STATES.IMMUNE_STAY;
 
   const p = rec.params;
   const prevState = rec.state;
@@ -123,19 +148,19 @@ export function evaluateNpcState(fsm, npcId, day) {
     return rec.state;
   }
 
-  // 이미 변질 상태인 경우 극단적 정화(corruption < 50)가 아니면 유지
-  if (prevState === FSM_STATES.MUTATED && p.corruption >= 50) {
+  // 이미 변질 상태인 경우 극단적 정화(corruption < 42)가 아니면 유지
+  if (prevState === FSM_STATES.MUTATED && p.corruption >= FSM_THRESHOLDS.corruptionRecover) {
     return FSM_STATES.MUTATED;
   }
 
-  // 4분면 기본 상태 전이 (히스테리시스 여유폭 3 적용)
-  const isCorrupt = prevState === FSM_STATES.OBSESSED || prevState === FSM_STATES.CORRUPTED
-    ? p.corruption >= 42
-    : p.corruption >= 48;
+  // 4분면 기본 상태 전이 (FSM_THRESHOLDS 공통 상수 + 히스테리시스 적용)
+  const isCorrupt = prevState === FSM_STATES.OBSESSED || prevState === FSM_STATES.CORRUPTED || prevState === FSM_STATES.MUTATED
+    ? p.corruption >= FSM_THRESHOLDS.corruptionRecover
+    : p.corruption >= FSM_THRESHOLDS.corruptionHigh;
 
   const isTense = prevState === FSM_STATES.TENSE || prevState === FSM_STATES.CORRUPTED
-    ? p.stability < 52
-    : p.stability < 48;
+    ? p.stability < FSM_THRESHOLDS.stabilityRecover
+    : p.stability < FSM_THRESHOLDS.stabilityLow;
 
   if (!isCorrupt && !isTense) rec.state = FSM_STATES.CALM;
   else if (!isCorrupt && isTense) rec.state = FSM_STATES.TENSE;
@@ -178,11 +203,11 @@ function onNpcDeathRipple(fsm, deadId, day, customMessage = null) {
   }
 }
 
-// 물품 전달 처리 (의뢰자 전달 / 제3자 전달 / 유나 사용 모두 일원화)
+// 물품 전달 처리 (의뢰자 전달 / 제3자 전달 / 유나 사용 일원화 + V2 선언적 규칙 연동)
 export function applyItemDelivery(fsm, { itemId, recipientId, activeQuest, day }) {
   const item = ITEMS[itemId];
   const recipient = fsm.npcs[recipientId];
-  if (!item || !recipient || recipient.state === FSM_STATES.DEAD) {
+  if (!item || !recipient || recipient.state === FSM_STATES.DEAD || recipient.state === FSM_STATES.VANISHED) {
     return { summary: '전달할 수 없는 대상입니다.' };
   }
 
@@ -190,15 +215,20 @@ export function applyItemDelivery(fsm, { itemId, recipientId, activeQuest, day }
     ? (item.effectsOnHeroine || item.effectsOnRecipient)
     : item.effectsOnRecipient;
 
-  const profile = getBehaviorProfile(recipientId);
+  const rule = getCharacterFsmRule(recipientId);
   const recipientWasCorrupted = recipient.state === FSM_STATES.OBSESSED
     || recipient.state === FSM_STATES.CORRUPTED
     || recipient.state === FSM_STATES.MUTATED;
 
-  if (effects) {
+  const isDirectPlayerGift = !activeQuest || activeQuest.itemId !== itemId || activeQuest.issuerId !== recipientId;
+
+  // 보드 N65->N51: 타락 상태 STRICT_NPC_ONLY 인물에게 플레이어 단독 선물 시 파라미터 변동 0 + 물질 보답!
+  let materialRewardItemId = null;
+  if (isDirectPlayerGift && recipientWasCorrupted && rule.purifyRule === 'STRICT_NPC_ONLY') {
+    materialRewardItemId = 'almond_can';
+  } else if (effects) {
     for (const [k, v] of Object.entries(effects)) {
-      // 확정 규칙 A3: 타락 상태 미아(STRICT_NPC_ONLY)에게는 플레이어 직접 선물로 침식도 0 감소!
-      if (k === 'corruption' && v < 0 && recipientWasCorrupted && profile.purifyRule === 'STRICT_NPC_ONLY') {
+      if (k === 'corruption' && v < 0 && recipientWasCorrupted && rule.purifyRule === 'STRICT_NPC_ONLY') {
         continue;
       }
       adjustParam(recipient, k, v);
@@ -214,30 +244,31 @@ export function applyItemDelivery(fsm, { itemId, recipientId, activeQuest, day }
     const issuerName = NPC_DEFS[issuerId].name;
 
     if (issuerId === recipientId) {
-      // 정상 완수 + 개인 목표 진행도 누적(정상·타락 무관 누적!)
+      // 정상 완수 + 연속 의뢰 카운트 증가 (N114)
       recipient.helpedCount += 1;
+      recipient.consecutiveQuestSuccess = (recipient.consecutiveQuestSuccess || 0) + 1;
       activeQuest.status = 'completed';
-      if (profile.goal && !recipient.goalOutcome) {
-        const gain = activeQuest.goalBonusPct || profile.goal.stepPct || 20;
-        recipient.goalProgress = Math.min(100, (recipient.goalProgress || 0) + gain);
-      }
       logs.push(`${issuerName}의 의뢰 「${activeQuest.title}」을(를) 완수했다.`);
 
-      // 확정 규칙 A5: 의뢰 물품은 전달 직후 터뜨리지 않고 밤 정산 큐(pendingDeliveries)에 보관 후 대리 실행!
+      // V2 데이터 주도 큐: 밤 정산에서 보드 규칙(questEffects + 대리 실행) 적용
       if (!Array.isArray(recipient.pendingDeliveries)) recipient.pendingDeliveries = [];
       recipient.pendingDeliveries.push({
         itemId,
         useTag: item.useTag || 'safe',
+        questType: activeQuest.questType || 'comfort',
         questTitle: activeQuest.title,
         grudgeTargetId: activeQuest.grudgeTargetId || null,
         giftTargetId: activeQuest.giftTargetId || null,
         day
       });
     } else {
-      // 의뢰 물품을 다른 사람(또는 유나)에게 넘김 → 관계 균열 & 배신 판정
+      // 의뢰 물품을 다른 사람(또는 유나)에게 넘김 → 배신 + 의뢰 좌절(연속 카운트 리셋 & QUEST_FAILED 큐)
       activeQuest.status = 'betrayed';
-      if (issuer && issuer.state !== FSM_STATES.DEAD) {
+      if (issuer && issuer.state !== FSM_STATES.DEAD && issuer.state !== FSM_STATES.VANISHED) {
         issuer.betrayedCount += 1;
+        issuer.consecutiveQuestSuccess = 0;
+        if (!Array.isArray(issuer.pendingQuestFailures)) issuer.pendingQuestFailures = [];
+        issuer.pendingQuestFailures.push({ questType: activeQuest.questType || 'comfort', day });
         adjustParam(issuer, 'trust', recipientId === 'heroine' ? -5 : -7);
         adjustParam(issuer, 'stability', -4);
         adjustAffinity(fsm, issuerId, recipientId, recipientId === 'heroine' ? -8 : -12);
@@ -246,8 +277,9 @@ export function applyItemDelivery(fsm, { itemId, recipientId, activeQuest, day }
         logs.push(`${issuerName}에게 주기로 한 「${item.name}」을(를) ${recipientName}에게 건넸다. ${issuerName}의 시선이 차가워질 것이다.`);
       }
     }
+  } else if (materialRewardItemId) {
+    logs.push(`${recipientName}에게 「${item.name}」을(를) 건넸다. ${recipientName}은(는) 표정 변화 없이 답례로 보급품을 건네주었다.`);
   } else {
-    // 자유 선물 / 유나 보살핌
     logs.push(`${recipientName}에게 「${item.name}」을(를) 건넸다.`);
   }
 
@@ -255,7 +287,7 @@ export function applyItemDelivery(fsm, { itemId, recipientId, activeQuest, day }
   fsm.history.unshift(`D${day} · ${logs[0]}`);
   if (fsm.history.length > 40) fsm.history.pop();
 
-  return { summary: logs.join(' ') };
+  return { summary: logs.join(' '), materialRewardItemId };
 }
 
 // 스팟 조사 의뢰 보고 처리
@@ -307,7 +339,10 @@ export function applyDailyTick(fsm, { nextDay, unlockedB2, unlockedB3, expiredQu
   // 기한 초과/미이행 의뢰가 있는 경우 소폭 신뢰도 감소 (과격하지 않음)
   for (const q of expiredQuests) {
     const issuer = fsm.npcs[q.issuerId];
-    if (issuer && issuer.state !== FSM_STATES.DEAD) {
+    if (issuer && issuer.state !== FSM_STATES.DEAD && issuer.state !== FSM_STATES.VANISHED) {
+      issuer.consecutiveQuestSuccess = 0;
+      if (!Array.isArray(issuer.pendingQuestFailures)) issuer.pendingQuestFailures = [];
+      issuer.pendingQuestFailures.push({ questType: q.questType || 'comfort', day: nextDay });
       adjustParam(issuer, 'trust', -2);
       adjustParam(issuer, 'stability', -1.5);
     }
@@ -315,7 +350,7 @@ export function applyDailyTick(fsm, { nextDay, unlockedB2, unlockedB3, expiredQu
 
   for (const id of Object.keys(fsm.npcs)) {
     const rec = fsm.npcs[id];
-    if (rec.state === FSM_STATES.DEAD) continue;
+    if (rec.state === FSM_STATES.DEAD || rec.state === FSM_STATES.VANISHED) continue;
     const p = rec.params;
 
     // 1. 자연 백룸 침식 & 미세 불안 (느린 속도: 30일+에 걸쳐 누적)

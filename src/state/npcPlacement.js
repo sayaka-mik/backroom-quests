@@ -105,11 +105,11 @@ export function assignPhasePlacements(state, phase, rng = Math.random) {
     const rec = state.fsm.npcs[id];
     const home = getDefaultNpcLocation(id);
 
-    // 유나는 방 밖으로 나가지 않음 / 사망자는 자기 방에 유품만 남김
-    if (!rec || id === 'heroine' || rec.state === FSM_STATES.DEAD) {
+    // 유나는 방 밖으로 나가지 않음 / 사망·실종자는 자기 방에 유품만 남김
+    if (!rec || id === 'heroine' || rec.state === FSM_STATES.DEAD || rec.state === FSM_STATES.VANISHED) {
       state.npcLocations[id] = {
         ...home,
-        activity: rec?.state === FSM_STATES.DEAD ? '실종/사망' : '404호 휴식'
+        activity: rec?.state === FSM_STATES.DEAD ? '사망/리타이어' : (rec?.state === FSM_STATES.VANISHED ? '실종' : '404호 휴식')
       };
       continue;
     }
@@ -187,7 +187,7 @@ export function spawnScheduledNpcsForMap({ builder, state, mapId, callbacks, hom
     const rec = state.fsm.npcs[npcId];
     const loc = state.npcLocations[npcId];
     if (!def || !rec || !loc || loc.mapId !== mapId) continue;
-    if (rec.state === FSM_STATES.DEAD) continue;
+    if (rec.state === FSM_STATES.DEAD || rec.state === FSM_STATES.VANISHED) continue;
     if (rec.goalOutcome === 'VANISHED') continue;
 
     let slotKey = loc.slotId || 'owner';
@@ -237,11 +237,13 @@ export function spawnScheduledNpcsForMap({ builder, state, mapId, callbacks, hom
   if (homeOwnerNpcId) {
     const ownerDef = NPC_DEFS[homeOwnerNpcId];
     const ownerRec = state.fsm.npcs[homeOwnerNpcId];
-    if (ownerDef && ownerRec && ownerRec.state === FSM_STATES.DEAD) {
+    if (ownerDef && ownerRec && (ownerRec.state === FSM_STATES.DEAD || ownerRec.state === FSM_STATES.VANISHED)) {
       const slot = mapSlots.owner || { x: 0, z: -1.0 };
       const note = ownerRec.deathCause === 'suicide'
         ? `${ownerDef.room} 책상 위에 정돈된 도면과 짧은 메모만 남아 있다. 스스로 자취를 감춘 듯하다.`
-        : ownerDef.deadNote;
+        : (ownerRec.state === FSM_STATES.VANISHED
+          ? `${ownerDef.room}이(가) 깨끗하게 비어 있다. ${ownerDef.name}은(는) 모든 기억을 되찾은 뒤 조용히 떠난 듯하다.`
+          : ownerDef.deadNote);
       builder.addBeacon({
         id: `dead_${homeOwnerNpcId}`,
         x: slot.x,

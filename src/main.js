@@ -27,7 +27,8 @@ import {
   clearSavedGame
 } from './state/gameState.js';
 import { assignPhasePlacements } from './state/npcPlacement.js';
-import { isCorruptedState } from './state/behaviorEngine.js';
+import { isCorruptedState, canTransferB2Cardkey } from './state/behaviorEngine.js';
+import { getCharacterFsmRule } from './data/fsmRules.js';
 import { createRendererContext } from './engine/renderer.js';
 import { BillboardManager } from './engine/billboard.js';
 import { PlayerController, EYE_HEIGHT } from './engine/playerController.js';
@@ -118,11 +119,21 @@ const modals = new ModalManager({
   onDevSkipDays: (days) => {
     for (let i = 0; i < days; i++) {
       advanceToNextDay(state);
+      if (state.worldFlags?.activeCurtainCall) break;
     }
     saveGameState(state);
     modals.closeAll();
     loadMap(state.currentMap, false);
+    if (state.worldFlags?.activeCurtainCall) {
+      modals.openCurtainCall(state.worldFlags.activeCurtainCall, state);
+      return;
+    }
     hud.showToast(`[점검] ${days}일 경과 → 현재 DAY ${state.day}. 수첩[I]에서 FSM 변화를 확인하세요.`);
+  },
+  onEndingContinue: () => {
+    state.worldFlags.curtainCallDismissed = true;
+    saveGameState(state);
+    hud.showToast('엔딩 이후 관찰 모드로 호텔 탐색을 이어갑니다.');
   },
   onDevUnlockAllFloors: () => {
     state.expedition.b1DoorOpen = true;
@@ -487,12 +498,17 @@ function useAlmondWaterQuick() {
 }
 
 async function sleepToNextDay() {
-  const prevDeaths = Object.values(state.fsm.npcs).filter((n) => n.state === FSM_STATES.DEAD).length;
+  const prevDeaths = Object.values(state.fsm.npcs).filter((n) => n.state === FSM_STATES.DEAD || n.state === FSM_STATES.VANISHED).length;
   advanceToNextDay(state);
   saveGameState(state);
 
   await loadMap('room_404', true);
-  const newDeaths = Object.values(state.fsm.npcs).filter((n) => n.state === FSM_STATES.DEAD).length;
+  if (state.worldFlags?.activeCurtainCall && !state.worldFlags.curtainCallDismissed) {
+    modals.openCurtainCall(state.worldFlags.activeCurtainCall, state);
+    return;
+  }
+
+  const newDeaths = Object.values(state.fsm.npcs).filter((n) => n.state === FSM_STATES.DEAD || n.state === FSM_STATES.VANISHED).length;
 
   const lines = [`DAY ${state.day} — 새벽 공기가 404호 창문 틈으로 스며든다.`];
   if (newDeaths > prevDeaths) {
@@ -525,14 +541,9 @@ function openNpcDialogue(npcId) {
 
   const choices = [];
 
-  // 0-A. B2 카드키 보유자 + 신뢰 조건 충족 시 양도 & 취약점 공개
-  const cardCond = profile.b2CardkeyCondition || { type: 'trust', threshold: 70 };
-  if (
-    state.worldFlags?.b2KeycardHolder === npcId
-    && !state.worldFlags.b2KeycardGiven
-    && !state.worldFlags.b2LiftAuthorized
-    && rec.params.trust >= cardCond.threshold
-  ) {
+  // 0-A. B2 카드키 보유자 + 선언적 양도 조건(N107->N114->N118: 신뢰 상한 + 연속 의뢰 완수 등) 충족 시 양도
+  const rule = getCharacterFsmRule(npcId);
+  if (canTransferB2Cardkey(state, npcId)) {
     choices.push({
       label: `${def.name}에게 지하 승강기 카드키를 건네받는다`,
       onSelect: () => {
@@ -548,7 +559,7 @@ function openNpcDialogue(npcId) {
             type: 'bubble',
             entityId: npcId,
             speaker,
-            text: `당신이라면 맡겨도 괜찮을 것 같아요. B1 방화벽 너머 승강기에서 쓸 수 있는 카드키예요. …그리고 제 「${profile.vulnerability.label}」만은 절대 남에게 훼손당하고 싶지 않아요.`
+            text: `당신이라면 맡겨도 괜찮을 것 같아요. B1 방화벽 너머 승강기에서 쓸 수 있는 카드키예요. …그리고 제 「${(rule.vulnerability || profile.vulnerability).label}」만은 절대 남에게 훼손당하고 싶지 않아요.`
           }
         ]);
       }
@@ -710,12 +721,19 @@ function openItemGiveChoices(recipientId, speaker, relics) {
           state.activeQuests = state.activeQuests.filter((q) => q.uid !== matchingQuest.uid);
           state.completedQuests.push(matchingQuest);
         }
+        if (res.materialRewardItemId) {
+          addItemToInventory(state, res.materialRewardItemId);
+          audio.playPickup();
+          hud.updateStats(state, currentAreaName);
+        }
         saveGameState(state);
         hud.showToast(res.summary);
 
-        const reaction = recipientId === 'heroine'
-          ? (item.category.includes('corrupt') ? '어쩐지… 머리가 아득해지면서 기분이 묘해져.' : '고마워… 덕분에 한결 숨쉬기 편해진 것 같아.')
-          : (warn ? '어라, 이건 다른 사람 부탁이 아니었나요? …후후, 저한테 주신다면 감사히 받죠.' : '정확히 찾아오셨네요. 고맙습니다.');
+        const reaction = res.materialRewardItemId
+          ? '이건 잘 받을게요. …마음이 편해지진 않지만, 대신 이 아몬드 워터라도 챙겨 가세요.'
+          : recipientId === 'heroine'
+            ? (item.category.includes('corrupt') ? '어쩐지… 머리가 아득해지면서 기분이 묘해져.' : '고마워… 덕분에 한결 숨쉬기 편해진 것 같아.')
+            : (warn ? '어라, 이건 다른 사람 부탁이 아니었나요? …후후, 저한테 주신다면 감사히 받죠.' : '정확히 찾아오셨네요. 고맙습니다.');
 
         hud.startSequence([
           { type: 'bubble', entityId: recipientId, speaker, text: reaction },
@@ -928,7 +946,9 @@ const VERIFY_SHOTS = {
   b1_floor_fix:      { map: 'backroom_b1',  x: 7.4,  z: 16.4,  yaw: 1.18,           pitch: -0.30, phase: PHASES.EXPLORE },
   task05_room302_duo:   { map: 'room_302',    x: 0.0,  z: 2.35,  yaw: 0.0,            pitch: -0.04, phase: PHASES.DAWN, setup: 'duo302' },
   task05_room303_empty: { map: 'room_303',    x: -0.1, z: 1.85,  yaw: -0.25,          pitch: -0.18, phase: PHASES.DAWN, setup: 'empty303' },
-  task05_b1_mia:        { map: 'backroom_b1', x: 1.0,  z: 34.4,  yaw: 0.0,            pitch: -0.04, phase: PHASES.EXPLORE, setup: 'b1mia' }
+  task05_b1_mia:        { map: 'backroom_b1', x: 1.0,  z: 34.4,  yaw: 0.0,            pitch: -0.04, phase: PHASES.EXPLORE, setup: 'b1mia' },
+  task08_curtain_call:  { map: 'room_303',    x: 0.1,  z: 2.0,   yaw: 0.0,            pitch: -0.06, phase: PHASES.EVENING, setup: 'curtainCall' },
+  task08_journal_fsm:   { map: 'room_404',    x: 1.2,  z: 1.9,   yaw: 0.35,           pitch: -0.06, phase: PHASES.EVENING, setup: 'journalFsm' }
 };
 
 if (verifyShot && VERIFY_SHOTS[verifyShot]) {
@@ -946,10 +966,48 @@ if (verifyShot && VERIFY_SHOTS[verifyShot]) {
     state.fsm.npcs.guest_303.sabotagedCount = 1;
   } else if (vs.setup === 'b1mia') {
     state.npcLocations.guest_303 = { mapId: 'backroom_b1', slotId: 'b1_mia_1', activity: 'B1 지도 측량 중', targetId: null };
+  } else if (vs.setup === 'curtainCall') {
+    state.day = 34;
+    state.fsm.npcs.guest_303.state = FSM_STATES.CORRUPTED;
+    state.fsm.npcs.guest_303.goalProgress = 100;
+    state.fsm.npcs.guest_303.params.trust = 88;
+    state.worldFlags.activeCurtainCall = {
+      endingId: 'MIA_FORCED_CURTAIN_CALL',
+      npcId: 'guest_303',
+      title: '강제 커튼콜 — 미아 엔딩',
+      summary: '뒤틀린 집착으로 완성된 호텔 지도가 건물 전체의 통로를 덮어쓰기 시작했다. 미아는 당신과 유나를 데리고 영원히 끝나지 않는 노란 복도 속으로 막을 내린다.',
+      day: 34
+    };
+  } else if (vs.setup === 'journalFsm') {
+    state.day = 26;
+    const mia = state.fsm.npcs.guest_303;
+    mia.state = FSM_STATES.CORRUPTED;
+    mia.params.corruption = 68;
+    mia.params.stability = 31;
+    mia.params.trust = 84;
+    mia.goalProgress = 64;
+    mia.cumGoalDrop = 6;
+    mia.consecutiveQuestSuccess = 2;
+    mia.pendingLethalWindows = [{ actorId: 'guest_303', targetId: 'guest_302', remainingTurns: 2, resolved: false, startedDay: 25 }];
+    const ray = state.fsm.npcs.guest_302;
+    ray.state = FSM_STATES.TENSE;
+    ray.params.stability = 34;
+    ray.goalProgress = 42;
+    ray.cumGoalGain = 14;
+    ray.consecutiveQuestSuccess = 1;
+    ray.knownTastes = ['guest_303'];
+    state.fsm.history.unshift('D26 · [치명 시도] 미아이(가) 레이에게 치명적 위해를 가했다.');
+    state.fsm.history.unshift('D25 · [누적 충격] 레이의 생전 회상 진행 누적 변동(20)이 임계에 도달했다.');
   }
   gameStarted = true;
   overlayEl.classList.add('hidden');
   loadMap(vs.map, false, { x: vs.x, z: vs.z, yaw: vs.yaw, floorY: vs.floorY || 0 }, { entryFloorId: vs.entryFloorId || 'lobby' });
+  if (vs.setup === 'curtainCall') {
+    modals.openCurtainCall(state.worldFlags.activeCurtainCall, state);
+  } else if (vs.setup === 'journalFsm') {
+    modals.openJournal(state, 'fsm');
+    modals.journalContent.scrollTop = 430;
+  }
   player.pitch = vs.pitch || 0;
   ctx.camera.rotation.x = player.pitch;
   // 라이트 풀 즉시 동기화 + 1프레임 동기 렌더 후 헤드리스 캡처용 이미지 투영 (비동기 스프라이트 로딩 완료 시 재투영)

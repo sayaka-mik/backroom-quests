@@ -1,4 +1,5 @@
-// 4분면(쾌적/긴장 x 정상/타락) + 앙심 의뢰 템플릿 및 동적 의뢰 생성기
+// 4분면(쾌적/긴장 x 정상/타락) + 앙심/선물/취향탐색/보복 의뢰 템플릿 및 데이터 주도 의뢰 생성기
+import { QUEST_TYPES, getCharacterFsmRule } from './fsmRules.js';
 
 export const QUEST_QUADRANT_LABELS = {
   comfort_normal:  '쾌적 · 정상',
@@ -208,6 +209,7 @@ export function mapStateToQuadrant(fsmState) {
 
 export function generateQuestForNpc(npcId, fsmState, unlockedFloors, grudgeTargetId, day, seedOffset = 0, options = {}) {
   const desiredQuadrant = mapStateToQuadrant(fsmState);
+  const rule = getCharacterFsmRule(npcId);
 
   const isFloorOpen = (tpl) => !tpl.requiresFloor || unlockedFloors.has(tpl.requiresFloor);
   let pool = QUEST_TEMPLATES.filter((t) => t.quadrant === desiredQuadrant && isFloorOpen(t));
@@ -215,8 +217,35 @@ export function generateQuestForNpc(npcId, fsmState, unlockedFloors, grudgeTarge
     pool = QUEST_TEMPLATES.filter((t) => isFloorOpen(t));
   }
 
-  // 세라(1F) 중립 선물 의뢰 지원: 타락 상태인 투숙객(예: 미아)에게 건넬 안전 물품 회수 의뢰 제안
-  if (npcId === 'staff_front' && options.giftTargetId) {
+  // 1) 보복 치명 의뢰 예약 (보드 N22 -> N14: 추억/도면 파괴 가해자 취향 파악 완료 시 즉시 발동)
+  if (options.pendingRetaliationQuest && options.pendingRetaliationQuest.targetId) {
+    const grudgePool = QUEST_TEMPLATES.filter((t) => t.allowGrudge && t.kind === 'retrieve' && isFloorOpen(t));
+    const retPool = grudgePool.length > 0 ? grudgePool : pool;
+    const tpl = retPool[(day + seedOffset) % retPool.length];
+    return {
+      uid: `${tpl.id}_retaliate_d${day}_${npcId}`,
+      templateId: tpl.id,
+      issuerId: npcId,
+      questType: options.pendingRetaliationQuest.questType || QUEST_TYPES.LETHAL_TARGET,
+      quadrant: 'tense_corrupt',
+      kind: tpl.kind,
+      title: tpl.title,
+      targetFloor: tpl.targetFloor,
+      itemId: tpl.itemId || null,
+      spotId: tpl.spotId || null,
+      grudgeTargetId: options.pendingRetaliationQuest.targetId,
+      giftTargetId: null,
+      goalBonusPct: tpl.goalBonusPct || 20,
+      desc: tpl.desc,
+      offerLine: tpl.offerLine,
+      acceptedDay: day,
+      inspected: false,
+      status: 'available'
+    };
+  }
+
+  // 2) 세라(1F) 중립 선물 의뢰 지원: 타락 상태 투숙객에게 건넬 안전 물품 회수 의뢰 제안
+  if (rule.isNeutralHelper && options.giftTargetId) {
     const safePool = QUEST_TEMPLATES.filter((t) => t.kind === 'retrieve' && t.quadrant === 'comfort_normal' && isFloorOpen(t));
     if (safePool.length > 0) {
       const tpl = safePool[(day + seedOffset) % safePool.length];
@@ -224,6 +253,7 @@ export function generateQuestForNpc(npcId, fsmState, unlockedFloors, grudgeTarge
         uid: `${tpl.id}_gift_d${day}_${npcId}`,
         templateId: tpl.id,
         issuerId: npcId,
+        questType: QUEST_TYPES.GIFT_CORRUPTED_PEER,
         quadrant: tpl.quadrant,
         kind: tpl.kind,
         title: `${tpl.title} (투숙객 안부용)`,
@@ -242,8 +272,27 @@ export function generateQuestForNpc(npcId, fsmState, unlockedFloors, grudgeTarge
     }
   }
 
-  // 앙심 대상이 있으면 allowGrudge 의뢰를 우선 고려 (단, UI에는 목적을 노출하지 않음)
+  // 3) 선언적 questPolicy 기반 questType 결정 (미아/레이 보드 규칙 반영, UI에는 악의 목적 비노출 유지)
+  const policyList = rule.questPolicy?.[fsmState] || [QUEST_TYPES.COMFORT];
+  let questType = policyList[(day + seedOffset) % policyList.length];
+  let giftTargetId = null;
+
+  // 보드 N42 (레이 정상 상태 최고 양수 호감 선물 의뢰)
+  if (questType === QUEST_TYPES.GIFT_HIGHEST_POSITIVE && options.highestPositivePeerId) {
+    giftTargetId = options.highestPositivePeerId;
+  } else if (questType === QUEST_TYPES.GIFT_HIGHEST_POSITIVE) {
+    questType = QUEST_TYPES.COMFORT;
+  }
+
+  // 앙심 대상이 있으면 보드 N80(취향 탐색 N69 / 해코지 N81) 또는 allowGrudge 의뢰 우선
   if (grudgeTargetId) {
+    const hostilePolicy = rule.questPolicy?.HOSTILE_TARGET;
+    const knownTastes = Array.isArray(options.knownTastes) ? options.knownTastes : [];
+    if (Array.isArray(hostilePolicy) && hostilePolicy.length > 0 && (fsmState === 'TENSE' || fsmState === 'CORRUPTED' || fsmState === 'MUTATED')) {
+      questType = knownTastes.includes(grudgeTargetId)
+        ? (hostilePolicy.includes(QUEST_TYPES.HARM_TARGET) ? QUEST_TYPES.HARM_TARGET : hostilePolicy[0])
+        : (hostilePolicy.includes(QUEST_TYPES.PROBE_TASTE) ? QUEST_TYPES.PROBE_TASTE : hostilePolicy[0]);
+    }
     const grudgePool = QUEST_TEMPLATES.filter((t) => t.allowGrudge && isFloorOpen(t));
     if (grudgePool.length > 0 && (fsmState === 'CORRUPTED' || fsmState === 'MUTATED' || fsmState === 'TENSE')) {
       pool = grudgePool;
@@ -257,14 +306,15 @@ export function generateQuestForNpc(npcId, fsmState, unlockedFloors, grudgeTarge
     uid: `${tpl.id}_d${day}_${npcId}`,
     templateId: tpl.id,
     issuerId: npcId,
+    questType,
     quadrant: tpl.quadrant,
     kind: tpl.kind,
     title: tpl.title,
     targetFloor: tpl.targetFloor,
     itemId: tpl.itemId || null,
     spotId: tpl.spotId || null,
-    grudgeTargetId: tpl.allowGrudge ? (grudgeTargetId || null) : null,
-    giftTargetId: null,
+    grudgeTargetId: (tpl.allowGrudge || questType === QUEST_TYPES.PROBE_TASTE || questType === QUEST_TYPES.HARM_TARGET || questType === QUEST_TYPES.MALICIOUS) ? (grudgeTargetId || null) : null,
+    giftTargetId,
     goalBonusPct: tpl.goalBonusPct || 20,
     desc: tpl.desc,
     offerLine: tpl.offerLine,
